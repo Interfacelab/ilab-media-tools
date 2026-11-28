@@ -1,107 +1,174 @@
-=== Media Cloud for Bunny CDN, Amazon S3, Cloudflare R2, Google Cloud Storage, DigitalOcean and more ===
+=== Media Cloud – Offload Media to S3, Cloudflare R2 & CDN for WordPress ===
 Contributors: mediacloud, interfacelab
-Tags: offload, amazon, s3, cloudflare, bunnycdn, imgix, uploads, video, video encoding, google cloud storage, digital ocean spaces, wasabi, media, cdn, rekognition, cloudfront, images, crop, image editing, image editor, optimize, image optimization, media library, offload, offload s3, smush, imagify, shortpixel
+Tags: offload media, amazon s3, cloudflare r2, cloud storage, cdn
 Requires at least: 4.9
-Tested up to: 7.1.3
-License: GPLv3 or later
-License URI: http://www.gnu.org/licenses/gpl-3.0.html
-Stable tag: 4.7.4
+Tested up to: 7.2
 Requires PHP: 7.4
+Stable tag: 4.7.5
+License: GPLv3 or later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Automatically store media on Amazon S3, Cloudflare R2, Google Cloud Storage, DigitalOcean Spaces + others. Serve CSS/JS assets through CDNs.  Integrate with Imgix.
+Offload WordPress media to Amazon S3, Cloudflare R2, Google Cloud and more. Serve it from any CDN, with image optimization and video encoding.
 
 == Description ==
 
 https://www.youtube.com/watch?v=3tB3rKkwAJY
 
-Media cloud is a revolutionary plug-in for WordPress that will supercharge the performance of your website and radically transform the way that you work with media in WordPress.
+Media Cloud keeps your WordPress media library in cloud storage and delivers it through the CDN you already use. Your pages get lighter, your server gets leaner, and you keep working in the native WordPress media library.
 
-Media Cloud works by moving your images, media and other files from your WordPress server to online cloud storage such as Amazon S3, Google Cloud Storage, DigitalOcean Spaces, DreamHost Object Storage and many others.  You can then serve that media through a CDN like Amazon Cloud front, Cloudflare, Fastly and others.
+Trusted by more than 40,000 blogs, online shops and websites, Media Cloud connects WordPress to Amazon S3, Cloudflare R2, Google Cloud Storage, DigitalOcean Spaces, Backblaze, Minio and any S3-compatible provider. Serve uploads straight from your bucket or through CloudFront, Cloudflare, Fastly or a custom CDN.
 
-Beyond cloud storage, Media Cloud also has deep integration with Imgix, the leading real-time image manipulation and optimization CDN.  Media Cloud is the first plugin for WordPress to bring the full benefit of what Imgix offers - simplifying your development efforts, reducing your site’s page load times and opening up creative options that simply haven’t existed until now.
+[Explore Media Cloud](https://mediacloud.press/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=media-cloud-readme) | [See plans and pricing](https://mediacloud.press/pricing/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=media-cloud-readme)
 
-Media Cloud also provides advanced image editing tools that provide improved cropping options, effects, filters, watermarking and more.
+= Why offload WordPress media? =
 
-**NOTE**: This plugin requires PHP 7.1 or higher
+* **Faster pages:** Images, video and other media are delivered from cloud storage and a CDN instead of your web server.
+* **More room to grow:** Reduce server disk pressure by serving large media libraries from cloud storage.
+* **No new workflow:** Upload, crop and insert media in the native WordPress library. Media Cloud handles storage and URL rewriting behind the scenes.
+* **Built for real sites:** A good fit for WooCommerce stores, membership sites, publishers, agencies and high-traffic WordPress installations.
+* **Provider flexibility:** Choose the storage and CDN that fit your budget today, with room to change as you grow.
 
-= Upload to S3, Cloudflare R2, Minio, Google Cloud Storage, Digital Ocean Spaces, DreamHost Object Storage and others =
-Automatically copy media uploads to the cloud and serve them directly from your cloud storage provider, CloudFront or any other CDN.
+= Cloud storage for WordPress media =
 
-= Video Encoding with Mux =
-Upload videos and encode them nearly instantly to adaptive bitrate HLS that plays back smoothly and beautifully on any device regardless of bandwidth.  Requires an account with [Mux](https://mux.com).
+Media Cloud automatically copies new uploads to your cloud storage provider and serves them from there. Supported providers include:
 
-= Integrate with Imgix =
-[Imgix](https://imgix.com) will radically change the way that you build your WordPress sites and themes.  This plugin is the best integration available for WordPress.  Upload your images to S3 with our S3 tool and then host the media with Imgix, providing you with real-time image processing and automatic format delivery.  Forget ImageMagick, Imgix is light years ahead in quality and speed.
+* Amazon S3
+* Cloudflare R2
+* Google Cloud Storage (native API, not S3 interop)
+* DigitalOcean Spaces
+* Backblaze B2
+* Minio
+* Bunny CDN Storage (beta)
+* Any S3-compatible service
 
-= Native support for Google Cloud Storage =
-Now supports using Google Cloud Storage for uploads without having to use Google's S3 compatible interop mode.
+Configure a custom domain, upload prefix, caching headers and pre-signed URLs where your provider supports them. Media Cloud can also import storage settings from WP Offload Media and WP-Stateless to make switching easier.
 
-= Automatically Tag, Categorize and Caption with Amazon Rekognition =
-Use Amazon's latest AI tools to tag and categorize your images when uploading to Amazon S3.  With Rekognition, you can automatically detect objects, scenes, and faces in images.
+= Serve media through your CDN =
 
-= Advanced Image Editing =
-When integrating with [Imgix](https://imgix.com), Media Cloud by ILAB provides the most advanced WordPress image editor.  Alter contrast, saturation, vibrancy and over 30 other image editing operations - in real time right inside the WordPress admin interface!  Completely non-destructive!
+Put CloudFront, Cloudflare, Fastly or your own CDN in front of cloud storage. Media Cloud rewrites media URLs to your CDN domain and supports custom document CDNs, signed URLs and cache-control settings.
 
-= Image Cropping =
-Media Cloud by ILAB ships with the most advanced image cropping tool available for WordPress, based on Chen Fengyuan's amazing Cropper plugin for jQuery.
+= Image optimization, editing and cropping =
 
-= Compatible With Leading Image Optimizers =
-Compatible with Short Pixel, EWWW, Smush and Imagify image optimization plugins!
+* **Imgix integration:** Deliver responsive, automatically formatted images through Imgix's real-time image CDN.
+* **Non-destructive editing:** Adjust brightness, contrast, saturation, exposure, hue, blur, sharpen and more from the WordPress admin.
+* **Advanced cropping:** Crop every image size registered by your theme with a live preview, and revisit the crop whenever you need to.
+* **Watermarking:** Apply image watermarks by size, image or library-wide. Changes are non-destructive and update existing images automatically.
+* **Image optimization plugins:** Works alongside ShortPixel, EWWW Image Optimizer, Smush and Imagify. Premium plans add built-in ShortPixel, TinyPNG, Imagify and Kraken.io optimization.
 
-* Upload to any of a variety of cloud storage providers (Amazon S3, Cloudflare R2, Google Cloud Storage, Minio, Backblaze, DigitalOcean Spaces or any other S3 compatible service)
-* Host your media directly from your cloud storage provider or specify a CDN
-* Integrate with Imgix media hosting
-* Use Amazon Rekognition to automatically tag and categorize images
-* Use third party cloud file providers that use S3 compatible APIs
-* Advanced image cropping tool
-* Advanced image editing with saturation, contrast, auto-correct,
-  sharpen, blur and more (only when integrated with Imgix)
-* Automatically import your settings from WP Offload Media and WP-Stateless
+= Video encoding and delivery =
 
-= Premium Upgrade with Improved Support Options and More Features =
+Upload video and encode it to adaptive bitrate HLS so it plays smoothly on any device and connection. Media Cloud supports Mux and additional encoding providers (some in beta), with secure expiring URLs, video watermarking, storyboards, a Video.js player and analytics available in premium plans. Provider accounts are required.
 
-* Built-in image optimization using leading image optimization services like ShortPixel, TinyPNG, Imagify and Kraken.io.  No more third party plugins needed because it's built into Media Cloud's process.
-* Advanced security for encoded videos and a feature rich video player
-* Easily import your existing media library with the push of a button
-* WP-CLI support: Import your media library to the cloud, regenerate thumbnails and process your library with Amazon Rekognition using WP-CLI commands.
-* Direct uploads integrated directly into WordPress's media library
-* Cloud storage browser that allows you to import media to your media library from the cloud
-* WPML, WooCommerce and Easy Digital Downloads integration
-* Blubrry Pod Casting, Ultimate Membership integrations
-* Push/pull your CSS and JS assets to the cloud and serve them from a CDN
-* Use Google Cloud Vision as a computer vision provider
-* Image size manager
-* Network level multisite support
-* and more!
+= AI-powered image tagging and moderation =
 
-[Compare the premium plans](https://mediacloud.press/comparison/)
+Connect Amazon Rekognition to tag, categorize, detect faces and moderate images automatically. Premium plans add Google Cloud Vision.
+
+= Migrate and manage an existing media library =
+
+Premium plans add the tools that make large migrations practical:
+
+* Background import of your existing media library to cloud storage
+* Direct-to-cloud uploads from the WordPress media library
+* A cloud storage browser for importing, browsing and deleting files without leaving WordPress
+* WP-CLI commands for imports, thumbnail regeneration, WebP generation and vision processing
+* Bulk asset offload for CSS and JavaScript
+
+= Built for WordPress professionals =
+
+Media Cloud plays nicely with popular WordPress plugins. Premium plans add integrations for WooCommerce, Easy Digital Downloads, WPML, Elementor, Gravity Forms, WPForms, Fluent Forms, BuddyPress, BuddyBoss, LearnDash and NextGEN Gallery. Network-level WordPress Multisite controls and priority support are also available in premium plans.
+
+= Free and premium =
+
+The free plugin includes cloud storage offload, CDN delivery, Imgix integration, image cropping and editing, watermarking (with Imgix or dynamic image generation), video encoding and Amazon Rekognition.
+
+Premium plans add background migration, direct uploads, the storage browser, built-in image optimization, CSS/JS asset offload, Google Cloud Vision, WP-CLI tools, advanced video features, network-level multisite support and priority support.
+
+[Compare plans](https://mediacloud.press/comparison/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=media-cloud-readme) | [Read the documentation](https://docs.mediacloud.press/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=media-cloud-readme)
+
+== Installation ==
+
+= Install from WordPress =
+
+1. In your WordPress admin, go to **Plugins → Add New Plugin**.
+2. Search for **Media Cloud**.
+3. Click **Install Now**, then **Activate**.
+4. Open **Media Cloud** in the admin menu and follow the setup wizard.
+5. Choose your storage provider, add your credentials and run the system compatibility test.
+6. Enable cloud storage and, if you use one, configure your CDN.
+
+= Install manually =
+
+1. Download the plugin ZIP file.
+2. Go to **Plugins → Add New Plugin → Upload Plugin**.
+3. Upload the ZIP, click **Install Now**, then **Activate**.
+4. Complete the setup wizard under **Media Cloud**.
+
+= After activation =
+
+* New uploads are copied to your chosen storage provider.
+* Media URLs are rewritten to your storage or CDN domain.
+* Existing media stays in place until you migrate it (premium) or import it from cloud storage.
+* Use the **System Test** screen if uploads, signed URLs or CDN delivery do not work as expected.
+
+Full setup guides: [Media Cloud documentation](https://docs.mediacloud.press/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=media-cloud-readme)
 
 == Frequently Asked Questions ==
 
-= How does this compare to WP Offload Media? =
+= What does Media Cloud do? =
 
-WP Offload Media provides a very small subset of everything Media Cloud provides.
+Media Cloud moves WordPress media to cloud storage such as Amazon S3, Cloudflare R2 or Google Cloud Storage and serves it through a CDN. It keeps the native WordPress media library workflow while removing media delivery from your web server.
 
-This plugin is an essential part of our own development stack when creating WordPress solutions for our clients and as client needs grow around media, and dealing with media in WordPress, Media Cloud gains new features and improvements.
+= Which cloud storage providers are supported? =
 
-= Why should I use Imgix? =
+Amazon S3, Cloudflare R2, Google Cloud Storage, DigitalOcean Spaces, Backblaze B2, Minio, Bunny CDN Storage (beta) and any S3-compatible provider. CloudFront, Cloudflare, Fastly and custom CDNs are supported for delivery.
 
-One of the headaches of managing a WordPress site is dealing with server disk space.  If you just use the S3 functionality of this plugin, you are already one step ahead.  Using S3, all of your media is centrally located in one place that you can then distribute through a high performing content delivery network to improve page load speeds for your site.  You also don't have to worry about disk space on your servers anymore.
+= Do I need a CDN to use Media Cloud? =
 
-Imgix is a content delivery network with a twist.  In addition to distributing your media, it also allows you to edit them, in real-time. and deliver the edited version through their CDN without altering the original.  Want to add a new image size to your theme?  You can do this with Imgix without having to use a plugin to recut all of your existing media to this new size.  Imgix optimizes format delivery and a bunch of other things.  It's seriously the greatest thing to happen to WordPress and web development in the history of ever.
+No. You can serve media directly from your storage provider. A CDN is recommended for high-traffic sites and global audiences because it caches files closer to visitors and reduces bandwidth costs.
 
+= Will offloading media change my media URLs? =
+
+Yes. Media Cloud rewrites media URLs to your storage provider or CDN domain. You control whether uploaded files are kept on the WordPress server after they are copied to cloud storage.
+
+= Can I migrate my existing WordPress media library? =
+
+Yes, with a premium license. Media Cloud can copy your existing library to cloud storage in the background, with optional error skipping and WP-CLI commands for large libraries. The free plugin offloads new uploads.
+
+= Does Media Cloud work with WooCommerce and WPML? =
+
+Premium plans include integrations for WooCommerce, Easy Digital Downloads and WPML, plus forms plugins such as Gravity Forms, WPForms and Fluent Forms. These integrations offload customer uploads and downloadable files to cloud storage.
+
+= Does Media Cloud support video encoding? =
+
+Yes. Media Cloud can encode uploaded videos to adaptive bitrate HLS using Mux or other supported providers. Secure URLs, video watermarking, storyboards, a Video.js player and analytics are available in premium plans.
+
+= Does Media Cloud work on WordPress Multisite? =
+
+Yes. The plugin works on multisite installations, and premium plans add network-level controls for configuring storage and offload across a network.
+
+= How is Media Cloud different from WP Offload Media? =
+
+Media Cloud combines media offload with Imgix image delivery and editing, AI-powered tagging and moderation, video encoding, asset offload, migration tools and multisite support in one plugin. [See the full feature comparison](https://mediacloud.press/comparison/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=media-cloud-readme).
+
+= What are the server requirements? =
+
+WordPress 4.9 or later and PHP 7.4 or later. You also need an account with your chosen cloud storage provider; a CDN and video encoding provider are optional.
 
 == Screenshots ==
 
-1. Media Cloud integration with the WordPress Media library.
-2. Media Cloud integration WordPress Media library list view.
-3. Easy image cropping for all croppable image sizes defined in your theme.
-4. Make adjustments to your images like saturation, vibrancy, contrast when using Imgix.
-5. Stylize your images easily when using Imgix.
-6. Watermarking is easy and non-destructive, change the watermark at any time and all watermarked images will automatically update.
-7. Redesign settings.
-8. Easily pin frequently accessed settings.
+1. Media Cloud inside the WordPress media library: cloud storage status and actions without leaving the grid view.
+2. The media library list view with storage provider details and cloud actions.
+3. Crop every image size registered by your theme, with a live preview.
+4. The Imgix-powered image editor: adjust saturation, contrast, vibrancy and more non-destructively.
+5. Apply creative image treatments and presets at specific image sizes with Imgix.
+6. Non-destructive watermarking: update the watermark once and every watermarked image updates automatically.
+7. Media Cloud settings, organized by feature.
+8. Pin the settings you use most for faster access.
 
+== Upgrade Notice ==
+
+= 4.7.4 =
+Compatibility fixes for WooCommerce content filtering, Mux video sizing and Google Cloud default credentials.
 
 == Changelog ==
 
