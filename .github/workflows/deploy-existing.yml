@@ -1,0 +1,26 @@
+name: Deploy to WordPress.org
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version tag to deploy (for manual runs)'
+        required: false
+        type: string
+jobs:
+  tag:
+    name: New release
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@master
+      with:
+        ref: ${{ inputs.tag }}
+    - name: WordPress Plugin Deploy
+      id: deploy
+      uses: jawngee/action-wordpress-plugin-deploy@stable
+      with:
+        generate-zip: false
+      env:
+        SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+        SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        SLUG: ilab-media-tools
