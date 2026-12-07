@@ -155,6 +155,10 @@ class DebuggingTool extends Tool {
     }
 
     private function actionDownloadLog() {
+	    if (!current_user_can('manage_options')) {
+		    wp_send_json_error('Forbidden', 403);
+	    }
+
 	    $logger = new DatabaseLogger();
 
 	    wp_send_json([

@@ -297,7 +297,7 @@ class Logger {
 		$stack = debug_backtrace(0);
 		array_shift($stack);
 
-		$stackJSON = "<pre>".esc_html(json_encode($stack, JSON_PRETTY_PRINT))."</pre>";
+		$stackJSON = json_encode($stack, JSON_PRETTY_PRINT);
 		Logger::info("Stack Dump:\n$stackJSON", $context, $function, $line);
 	}
 

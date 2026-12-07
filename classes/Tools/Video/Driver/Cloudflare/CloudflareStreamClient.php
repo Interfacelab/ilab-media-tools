@@ -189,8 +189,17 @@ class CloudflareStreamClient {
                 return false;
             }
             $result = json_decode( $res->getBody(), true );
-            $success = arrayPath( $result, 'success', false );
-            return $success === true;
+            $success = arrayPath( $result, 'success', false ) === true;
+            if ( $success ) {
+                // Cloudflare signs webhooks with a secret that is only returned when the webhook is created or retrieved.
+                $secret = arrayPath( $result, 'result/secret', null );
+                if ( !empty( $secret ) ) {
+                    update_option( 'mcloud-cloudflare-webhook-secret', $secret );
+                } else {
+                    delete_option( 'mcloud-cloudflare-webhook-secret' );
+                }
+            }
+            return $success;
         } catch ( \Exception $ex ) {
             Logger::error(
                 "Error registering webhook {$webhookUrl}: " . $ex->getMessage(),
@@ -199,6 +208,41 @@ class CloudflareStreamClient {
                 __LINE__
             );
             return false;
+        }
+    }
+
+    public function fetchWebhookSecret() {
+        try {
+            $res = $this->client->get( "https://api.cloudflare.com/client/v4/accounts/{$this->settings->accountId}/stream/webhook" );
+            $status = $res->getStatusCode();
+            if ( $status < 200 || $status > 299 ) {
+                Logger::error(
+                    "Error fetching webhook secret.",
+                    [],
+                    __METHOD__,
+                    __LINE__
+                );
+                return null;
+            }
+            $result = json_decode( $res->getBody(), true );
+            if ( arrayPath( $result, 'success', false ) !== true ) {
+                Logger::error(
+                    "Error fetching webhook secret.",
+                    [],
+                    __METHOD__,
+                    __LINE__
+                );
+                return null;
+            }
+            return arrayPath( $result, 'result/secret', null );
+        } catch ( \Exception $ex ) {
+            Logger::error(
+                "Error fetching webhook secret: " . $ex->getMessage(),
+                [],
+                __METHOD__,
+                __LINE__
+            );
+            return null;
         }
     }
 

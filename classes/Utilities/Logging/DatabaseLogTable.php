@@ -90,11 +90,12 @@ class DatabaseLogTable extends \WP_List_Table {
 	}
 
 	public function column_level($item) {
-		return $item['level'];
+		return esc_html($item['level']);
 	}
 
 	public function column_message($item) {
-		return (strpos($item['message'], '<pre>') !== false) ? $item['message'] : esc_html($item['message']);
+		// pre-wrap preserves stack trace formatting without trusting any markup.
+		return '<div style="white-space:pre-wrap;word-break:break-word">'.esc_html($item['message']).'</div>';
 	}
 
 	public function column_context($item) {
@@ -102,15 +103,15 @@ class DatabaseLogTable extends \WP_List_Table {
 	}
 
 	public function column_class($item) {
-		return '<div style="white-space:nowrap">'.$item['class'].'</div>';
+		return '<div style="white-space:nowrap">'.esc_html((string)$item['class']).'</div>';
 	}
 
 	public function column_method($item) {
-		return '<span style="white-space:nowrap">'.$item['method'].'</span>';
+		return '<span style="white-space:nowrap">'.esc_html((string)$item['method']).'</span>';
 	}
 
 	public function column_line($item) {
-		return '<span style="white-space:nowrap">'.$item['line'].'</span>';
+		return '<span style="white-space:nowrap">'.esc_html((string)$item['line']).'</span>';
 	}
 
 	public function extra_tablenav($which)

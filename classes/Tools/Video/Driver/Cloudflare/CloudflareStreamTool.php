@@ -49,6 +49,9 @@ class CloudflareStreamTool implements VideoEncodingInterface {
                 update_option( 'mcloud-cloudflare-webhook-url', $this->settings->webhookUrl );
             }
         }
+        if ( !empty( get_option( 'mcloud-cloudflare-webhook-url' ) ) ) {
+            $this->ensureWebhookSecret();
+        }
         if ( $this->settings->processUploads ) {
             if ( ToolsManager::instance()->toolEnabled( 'storage' ) ) {
                 add_action(
@@ -567,19 +570,75 @@ class CloudflareStreamTool implements VideoEncodingInterface {
         wp_update_attachment_metadata( $thumbId, $thumbAttachmentMeta );
     }
 
+    private function ensureWebhookSecret() {
+        if ( !empty( get_option( 'mcloud-cloudflare-webhook-secret' ) ) ) {
+            return;
+        }
+        if ( get_transient( 'mcloud-cloudflare-webhook-secret-fetch-failed' ) ) {
+            return;
+        }
+        $client = new CloudflareStreamClient();
+        $secret = $client->fetchWebhookSecret();
+        if ( !empty( $secret ) ) {
+            update_option( 'mcloud-cloudflare-webhook-secret', $secret );
+            delete_transient( 'mcloud-cloudflare-webhook-secret-fetch-failed' );
+        } else {
+            set_transient( 'mcloud-cloudflare-webhook-secret-fetch-failed', 1, 15 * MINUTE_IN_SECONDS );
+        }
+    }
+
+    private function isWebhookSignatureValid( $body ) {
+        $secret = get_option( 'mcloud-cloudflare-webhook-secret' );
+        if ( empty( $secret ) ) {
+            // Existing installs may not have fetched their signing secret yet.  Keep accepting webhooks so that upgrading doesn't break video processing.
+            Logger::warning( 'Cloudflare Stream webhook: signing secret unavailable, accepting unsigned request.' );
+            return true;
+        }
+        $signatureHeader = (string) ($_SERVER['HTTP_WEBHOOK_SIGNATURE'] ?? '');
+        $signatureParts = [];
+        foreach ( explode( ',', $signatureHeader ) as $part ) {
+            $pair = explode( '=', $part, 2 );
+            if ( count( $pair ) === 2 ) {
+                $signatureParts[trim( $pair[0] )] = trim( $pair[1] );
+            }
+        }
+        $time = ( isset( $signatureParts['time'] ) ? (int) $signatureParts['time'] : 0 );
+        $providedSignature = $signatureParts['sig1'] ?? '';
+        $tolerance = (int) apply_filters( 'media-cloud/cloudflare-stream/webhook-timestamp-tolerance', 5 * MINUTE_IN_SECONDS );
+        if ( $time <= 0 || empty( $providedSignature ) || abs( time() - $time ) > $tolerance ) {
+            return false;
+        }
+        $expectedSignature = hash_hmac( 'sha256', $time . '.' . $body, $secret );
+        return hash_equals( $expectedSignature, $providedSignature );
+    }
+
     public function handleWebhook( $template ) {
-        if ( strpos( $_SERVER['REQUEST_URI'], '/__cloudflare-stream/webhook' ) === 0 ) {
-            $body = file_get_contents( 'php://input' );
+        if ( strpos( $_SERVER['REQUEST_URI'] ?? '', '/__cloudflare-stream/webhook' ) === 0 ) {
+            // Cap the body size so an unauthenticated request can't force unbounded reads.
+            $body = (string) file_get_contents(
+                'php://input',
+                false,
+                null,
+                0,
+                65536
+            );
+            if ( !$this->isWebhookSignatureValid( $body ) ) {
+                Logger::warning( 'Cloudflare Stream webhook: invalid signature' );
+                wp_send_json( [
+                    'status' => 'forbidden',
+                ], 403 );
+            }
             $json = json_decode( $body, true );
-            Logger::info( $body );
             $videoId = arrayPath( $json, 'uid', null );
             $attachmentId = arrayPath( $json, 'meta/aid', null );
-            Logger::info( "{$videoId} => {$attachmentId}" );
-            if ( anyEmpty( $videoId, $attachmentId ) ) {
+            if ( anyEmpty( $videoId, $attachmentId ) || !is_string( $videoId ) || !preg_match( '/^[a-f0-9]{32}$/i', $videoId ) || !is_scalar( $attachmentId ) || !ctype_digit( (string) $attachmentId ) ) {
+                Logger::warning( 'Cloudflare Stream webhook: invalid uid or attachment id' );
                 wp_send_json( [
                     'status' => 'missing attachment id',
                 ], 400 );
             }
+            $attachmentId = (int) $attachmentId;
+            Logger::info( "Cloudflare Stream webhook: {$videoId} => {$attachmentId}" );
             $status = arrayPath( $json, 'status/state', null );
             if ( $status === 'ready' ) {
                 $this->handleFinished( $videoId, $attachmentId );

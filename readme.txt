@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloudflare r2, cloud storage, cdn
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.7.5
+Stable tag: 4.7.6
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -167,10 +167,17 @@ WordPress 4.9 or later and PHP 7.4 or later. You also need an account with your 
 
 == Upgrade Notice ==
 
-= 4.7.4 =
-Compatibility fixes for WooCommerce content filtering, Mux video sizing and Google Cloud default credentials.
+= 4.7.6 =
+Security and compatibility fixes.
 
 == Changelog ==
+
+= 4.7.6 - 12/07/2026 =
+
+- PHP 8.4+ compatibility fixes.  Thanks @rohnjeynolds!
+- Debug log messages and metadata are now always escaped, and raw webhook request bodies are no longer logged.
+- Cloudflare Stream webhooks are now verified using Cloudflare's webhook signature and signing secret.
+- Hardened debug log CSV exports against spreadsheet formula injection; downloading the log now requires the `manage_options` capability.
 
 = 4.7.4 - 10/27/2026 =
 

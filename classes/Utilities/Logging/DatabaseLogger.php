@@ -158,6 +158,14 @@ class DatabaseLogger {
 
         if (is_array($rows) && count($rows) > 0) {
             foreach($rows as $row) {
+                $row = array_map(function($cell) {
+                    if (is_string($cell) && $cell !== '' && strpos("=+-@\t\r", $cell[0]) !== false) {
+                        return "'".$cell;
+                    }
+
+                    return $cell;
+                }, $row);
+
                 fputcsv($fd, $row);
             }
         }
