@@ -2,6 +2,12 @@ name: Deploy to WordPress.org
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag to deploy (for manual runs)'
+        required: false
+        type: string
 jobs:
   tag:
     name: New release
@@ -11,7 +17,7 @@ jobs:
       uses: actions/checkout@master
     - name: WordPress Plugin Deploy
       id: deploy
-      uses: 10up/action-wordpress-plugin-deploy@stable
+      uses: jawngee/action-wordpress-plugin-deploy@stable
       with:
         generate-zip: false
       env:
