@@ -1,4 +1,4 @@
-name: Deploy to WordPress.org
+name: Deploy Existing to WordPress.org
 on:
   workflow_dispatch:
     inputs:
