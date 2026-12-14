@@ -166,11 +166,26 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
      * @param ErrorCollector|null $errorCollector
      * @return bool
      */
-    public function validateSettings($errorCollector = null) {
+	public function validateSettings($errorCollector = null) {
 		Environment::DeleteOption(static::settingsErrorOptionName());
 		$this->settings->settingsError = false;
 
-        $valid = false;
+		if ($this->isPrivateBucket() && empty(StorageToolSettings::cdn())) {
+			$message = "Private S3 buckets require a CDN. Set the <strong>CDN Base URL</strong> in <a href='".admin_url('admin.php?page=media-cloud-settings&tab=storage')."'>Cloud Storage settings</a>.";
+
+			if ($errorCollector) {
+				$errorCollector->addError($message);
+			} else if (current_user_can('manage_options')) {
+				NoticeManager::instance()->displayAdminNotice('error', $message, true, 'mcloud-s3-private-bucket-cdn');
+			}
+
+			$this->settings->settingsError = true;
+			$this->client = null;
+
+			return false;
+		}
+
+		$valid = false;
 		$this->client = null;
 		if($this->enabled()) {
 			$client = $this->getClient($errorCollector);
@@ -271,6 +286,15 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 		}
 
 		if ($this->settings->settingsError) {
+			return false;
+		}
+
+		if ($this->isPrivateBucket() && empty(StorageToolSettings::cdn())) {
+			if (current_user_can('manage_options')) {
+				$message = "Private S3 buckets require a CDN. Set the <strong>CDN Base URL</strong> in <a href='".admin_url('admin.php?page=media-cloud-settings&tab=storage')."'>Cloud Storage settings</a>.";
+				NoticeManager::instance()->displayAdminNotice('error', $message, true, 'mcloud-s3-private-bucket-cdn');
+			}
+
 			return false;
 		}
 
@@ -528,6 +552,10 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 	}
 
 	public function updateACL($key, $acl) {
+		if (!$this->canUpdateACL()) {
+			return false;
+		}
+
 		try {
 			$result = $this->client->putObjectAcl([
 				'ACL' => $acl,
@@ -542,8 +570,12 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 		}
 	}
 
+	public function isPrivateBucket() {
+		return (static::identifier() === 's3') && ($this->settings->bucketType === 'private');
+	}
+
 	public function canUpdateACL() {
-		return true;
+		return !$this->isPrivateBucket();
 	}
 
 	public function exists($key) {
@@ -564,8 +596,11 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 			'Bucket' => $this->settings->bucket,
 			'Key' => $destKey,
 			'CopySource' => $this->settings->bucket.'/'.$sourceKey,
-			'ACL' => $acl
 		];
+
+		if ($this->canUpdateACL()) {
+			$copyOptions['ACL'] = $acl;
+		}
 
 		if($cacheControl) {
 			$copyOptions['CacheControl'] = $cacheControl;
@@ -630,11 +665,11 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 
 			Logger::startTiming("Start Upload", ['file' => $key], __METHOD__, __LINE__);
 			if (empty($this->canUpdateACL())) {
-				$result = $this->client->putObject([
+				$result = $this->client->putObject(array_merge([
 					'Bucket' => $this->settings->bucket,
 					'Key' => $key,
 					'Body' => $file,
-				]);
+				], $params));
 			} else {
 				$result = $this->client->upload($this->settings->bucket, $key, $file, $acl, $options);
 			}
@@ -642,6 +677,10 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 
 			if (is_resource($file)) {
 				fclose($file);
+			}
+
+			if ($this->isPrivateBucket()) {
+				return $this->publicUrl($key);
 			}
 
             return $result->get('ObjectURL');
@@ -995,9 +1034,29 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 		if (($type !== 'skip') && $this->usesSignedURLs($type)) {
 			$expiration = $this->signedURLExpirationForType($type);
 		    return $this->presignedUrl($key, $expiration);
-        } else {
-            return $this->client->getObjectUrl($this->settings->bucket, $key);
         }
+
+		if ($this->isPrivateBucket()) {
+			$cdn = StorageToolSettings::cdn();
+
+			if (!empty($cdn)) {
+				return rtrim($cdn, '/').'/'.$key;
+			}
+		}
+
+		return $this->client->getObjectUrl($this->settings->bucket, $key);
+	}
+
+	public function publicUrl($key, $type = null) {
+		if ($this->isPrivateBucket()) {
+			$cdn = StorageToolSettings::cdn();
+
+			if (!empty($cdn)) {
+				return rtrim($cdn, '/').'/'.$key;
+			}
+		}
+
+		return $this->url($key, $type);
 	}
 	//endregion
 
@@ -1034,7 +1093,8 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 
 	public function uploadUrl($key, $acl, $mimeType = null, $cacheControl = null, $expires = null) {
 		try {
-			$optionsData = $this->getOptionsData($acl, $key);
+			$effectiveACL = $this->canUpdateACL() ? $acl : null;
+			$optionsData = $this->getOptionsData($effectiveACL, $key);
 
 			if(!empty($cacheControl)) {
 				$optionsData[] = ['Cache-Control' => $cacheControl];
@@ -1046,7 +1106,7 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 
 			$postObject = new PostObjectV4($this->client, $this->settings->bucket, [], $optionsData, '+15 minutes');
 
-			return new S3UploadInfo($key, $postObject, $acl, $cacheControl, $expires);
+			return new S3UploadInfo($key, $postObject, $effectiveACL, $cacheControl, $expires);
 		}
 		catch(AwsException $ex) {
 			Logger::error('S3 Generate File Upload URL Error', ['exception' => $ex->getMessage()], __METHOD__, __LINE__);
@@ -1072,6 +1132,11 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 			$builder = new WizardBuilder('cloud-storage-s3', true);
 		}
 
+		$bucketType = Environment::Option('mcloud-storage-s3-bucket-type', 'ILAB_AWS_S3_BUCKET_TYPE', null);
+		if (!in_array($bucketType, ['private', 'public'], true)) {
+			$bucketType = empty(Environment::Option('mcloud-storage-s3-bucket', ['ILAB_AWS_S3_BUCKET', 'ILAB_CLOUD_BUCKET'], null)) ? 'private' : 'public';
+		}
+
 		$builder
 			->section('cloud-storage-s3', true)
 				->select('Getting Started', 'Learn about Amazon S3 and how to setup your Amazon AWS Account to work with Media Cloud.')
@@ -1087,6 +1152,11 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 					->passwordField('mcloud-storage-s3-secret', 'Secret', '', null)
 					->hiddenField('mcloud-storage-s3-region', 'auto')
 					->textField('mcloud-storage-s3-bucket', 'Bucket', 'The name of bucket you wish to store your media in.', null)
+					->selectField('mcloud-storage-s3-bucket-type', 'Bucket Type', 'Private buckets require a CDN and do not use ACLs. Public buckets are supported for legacy ACL-based access.', $bucketType, [
+						'private' => 'Private (Amazon default, requires CDN)',
+						'public' => 'Public (legacy)',
+					])
+					->textField('mcloud-storage-cdn-base', 'CDN Base URL (required for private buckets)', 'The public URL that your CDN serves uploaded files from.', '', false)
 					->checkboxField('mcloud-storage-s3-use-transfer-acceleration', 'Use Transfer Acceleration', 'Amazon S3 Transfer Acceleration enables fast, easy, and secure transfers of files over long distances between your client and an S3 bucket. Transfer Acceleration takes advantage of Amazon CloudFront’s globally distributed edge locations.  <strong>You must have it enabled on your bucket in the S3 console.</strong>', false)
 				->endStep()
 				->testStep('wizard.cloud-storage.providers.s3.test', 'Test Settings', 'Perform tests to insure that Amazon S3 is configured correctly.', false);
@@ -1127,6 +1197,8 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 	 *  'accessKeyName' => string,
 	 *  'secretName' => string,
 	 *  'bucketName' => string,
+	 *  'bucketTypeName' => string,
+	 *  'cdnName' => string,
 	 *  'regionName' => string,
 	 *  'endpointName' => string,
 	 *  'pathStyleEndpointName' => string,
@@ -1139,6 +1211,8 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 			'accessKeyName' => 'mcloud-storage-s3-access-key',
 			'secretName' => 'mcloud-storage-s3-secret',
 			'bucketName' => 'mcloud-storage-s3-bucket',
+			'bucketTypeName' => 'mcloud-storage-s3-bucket-type',
+			'cdnName' => 'mcloud-storage-cdn-base',
 			'regionName' => 'mcloud-storage-s3-region',
 			'endpointName' => 'mcloud-storage-s3-endpoint',
 			'pathStyleEndpointName' => 'mcloud-storage-s3-use-path-style-endpoint',
@@ -1156,6 +1230,8 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 		 * @var string $accessKeyName
 		 * @var string $secretName
 		 * @var string $bucketName
+		 * @var string $bucketTypeName
+		 * @var string $cdnName
 		 * @var string $regionName
 		 * @var string $endpointName
 		 * @var string $pathStyleEndpointName
@@ -1167,10 +1243,20 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 		$accessKey = arrayPath($_POST, $accessKeyName, null);
 		$secret = arrayPath($_POST, $secretName, null);
 		$bucket = arrayPath($_POST, $bucketName, null);
+		$bucketType = arrayPath($_POST, $bucketTypeName, 'public');
+		$cdn = arrayPath($_POST, $cdnName, '');
 		$region = arrayPath($_POST, $regionName, 'auto');
 		$endpoint = arrayPath($_POST, $endpointName, null);
 		$pathStyleEndpoint = arrayPath($_POST, $pathStyleEndpointName, true);
 		$useTransferAcceleration = arrayPath($_POST, $useTransferAccelerationName, false);
+
+		if (!in_array($bucketType, ['private', 'public'], true)) {
+			wp_send_json(['status' => 'error', 'message' => 'Invalid bucket type.'], 200);
+		}
+
+		if (($bucketType === 'private') && empty($cdn)) {
+			wp_send_json(['status' => 'error', 'message' => 'Private S3 buckets require a CDN Base URL.'], 200);
+		}
 
 		if (!static::validateWizardInput($provider, $accessKey, $secret, $bucket, $region, $endpoint)) {
 			wp_send_json(['status' => 'error', 'message' => 'Missing required fields'], 200);
@@ -1178,6 +1264,8 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 
 		$oldProvider = Environment::ReplaceOption($providerName, $provider);
 		$oldBucket = Environment::ReplaceOption($bucketName, $bucket);
+		$oldBucketType = Environment::ReplaceOption($bucketTypeName, $bucketType);
+		$oldCdn = Environment::ReplaceOption($cdnName, $cdn);
 		$oldKey = Environment::ReplaceOption($accessKeyName, $accessKey);
 		$oldSecret = Environment::ReplaceOption($secretName, $secret);
 		$oldRegion = Environment::ReplaceOption($regionName, $region);
@@ -1197,6 +1285,8 @@ class S3Storage implements S3StorageInterface, ConfiguresWizard {
 		if ($restoreOld) {
 			Environment::UpdateOption($providerName, $oldProvider);
 			Environment::UpdateOption($bucketName, $oldBucket);
+			Environment::UpdateOption($bucketTypeName, $oldBucketType);
+			Environment::UpdateOption($cdnName, $oldCdn);
 			Environment::UpdateOption($accessKeyName, $oldKey);
 			Environment::UpdateOption($secretName, $oldSecret);
 			Environment::UpdateOption($regionName, $oldRegion);

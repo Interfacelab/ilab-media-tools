@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloudflare r2, cloud storage, cdn
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.7.6
+Stable tag: 4.7.7
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -167,10 +167,18 @@ WordPress 4.9 or later and PHP 7.4 or later. You also need an account with your 
 
 == Upgrade Notice ==
 
-= 4.7.6 =
-Security and compatibility fixes.
+= 4.7.7 =
+- FIXED: Compatibility with WordPress 7.1+ client side media processing which was causing the main image to be copied to cloud storage OK, but not the adjacent image sizes.
+- NEW: Added support for private S3 buckets with no ACL (AWS default).  You must configure a cloudfront distribution though, or some other public CDN.
+- More PHP 8.4+ compatibility fixes.
 
 == Changelog ==
+
+= 4.7.7 - 12/07/2026 =
+
+- FIXED: Compatibility with WordPress 7.1+ client side media processing which was causing the main image to be copied to cloud storage OK, but not the adjacent image sizes.
+- NEW: Added support for private S3 buckets with no ACL (AWS default).  You must configure a cloudfront distribution though, or some other public CDN.
+- More PHP 8.4+ compatibility fixes.
 
 = 4.7.6 - 12/07/2026 =
 

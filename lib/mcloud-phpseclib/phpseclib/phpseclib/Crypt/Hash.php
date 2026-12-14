@@ -3,7 +3,7 @@
 /**
  * Pure-PHP implementations of keyed-hash message authentication codes (HMACs) and various cryptographic hashing functions.
  *
- * Uses hash() or mhash() if available and an internal implementation, otherwise.  Currently supports the following:
+ * Uses hash() if available and an internal implementation, otherwise.  Currently supports the following:
  *
  * md2, md5, md5-96, sha1, sha1-96, sha256, sha256-96, sha384, and sha512, sha512-96
  *
@@ -57,7 +57,7 @@ class Hash
      */
     const MODE_INTERNAL = 1;
     /**
-     * Toggles the mhash() implementation, which has been deprecated on PHP 5.3.0+.
+     * Legacy mode retained for backward compatibility; hashing is done via hash().
      */
     const MODE_MHASH = 2;
     /**
@@ -212,7 +212,7 @@ class Hash
 
         switch ($this->engine) {
             case self::MODE_MHASH:
-                $this->computedKey = mhash($this->hash, $this->key);
+                $this->computedKey = hash($this->hash, $this->key, true);
                 break;
             case self::MODE_HASH:
                 $this->computedKey = hash($this->hash, $this->key, true);
@@ -305,14 +305,14 @@ class Hash
             case self::MODE_MHASH:
                 switch ($hash) {
                     case 'md5':
-                        $this->hash = MHASH_MD5;
+                        $this->hash = 'md5';
                         break;
                     case 'sha256':
-                        $this->hash = MHASH_SHA256;
+                        $this->hash = 'sha256';
                         break;
                     case 'sha1':
                     default:
-                        $this->hash = MHASH_SHA1;
+                        $this->hash = 'sha1';
                 }
                 $this->_computeKey(self::MODE_MHASH);
                 return;
@@ -372,7 +372,7 @@ class Hash
         if (!empty($this->key) || is_string($this->key)) {
             switch ($this->engine) {
                 case self::MODE_MHASH:
-                    $output = mhash($this->hash, $text, $this->computedKey);
+                    $output = hash_hmac($this->hash, $text, $this->computedKey, true);
                     break;
                 case self::MODE_HASH:
                     $output = hash_hmac($this->hash, $text, $this->computedKey, true);
@@ -389,7 +389,7 @@ class Hash
         } else {
             switch ($this->engine) {
                 case self::MODE_MHASH:
-                    $output = mhash($this->hash, $text);
+                    $output = hash($this->hash, $text, true);
                     break;
                 case self::MODE_HASH:
                     $output = hash($this->hash, $text, true);

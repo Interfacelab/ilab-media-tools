@@ -1250,7 +1250,7 @@ trait Date
     protected function getTranslatedFormByRegExp($baseKey, $keySuffix, $context, $subKey, $defaultValue)
     {
         $key = $baseKey.$keySuffix;
-        $standaloneKey = "${key}_standalone";
+        $standaloneKey = "{$key}_standalone";
         $baseTranslation = $this->getTranslationMessage($key);
 
         if ($baseTranslation instanceof Closure) {
@@ -1259,7 +1259,7 @@ trait Date
 
         if (
             $this->getTranslationMessage("$standaloneKey.$subKey") &&
-            (!$context || ($regExp = $this->getTranslationMessage("${baseKey}_regexp")) && !preg_match($regExp, $context))
+            (!$context || ($regExp = $this->getTranslationMessage("{$baseKey}_regexp")) && !preg_match($regExp, $context))
         ) {
             $key = $standaloneKey;
         }
@@ -1843,14 +1843,147 @@ trait Date
      */
     public function formatLocalized($format)
     {
-        // Check for Windows to find and replace the %e modifier correctly.
-        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-            $format = preg_replace('#(?<!%)((?:%%)*)%e#', '\1%#d', $format); // @codeCoverageIgnore
+        $time = $this->getTimestamp();
+        $formatted = '';
+        $length = strlen($format);
+
+        for ($i = 0; $i < $length; ++$i) {
+            if ('%' !== $format[$i] || $i + 1 >= $length) {
+                $formatted .= $format[$i];
+
+                continue;
+            }
+
+            switch ($format[++$i]) {
+                case '%':
+                    $formatted .= '%';
+                    break;
+                case 'a':
+                    $formatted .= $this->getTranslatedShortDayName($format);
+                    break;
+                case 'A':
+                    $formatted .= $this->getTranslatedDayName($format);
+                    break;
+                case 'b':
+                case 'h':
+                    $formatted .= $this->getTranslatedShortMonthName($format);
+                    break;
+                case 'B':
+                    $formatted .= $this->getTranslatedMonthName($format);
+                    break;
+                case 'C':
+                    $formatted .= sprintf('%02d', intdiv((int) date('Y', $time), 100));
+                    break;
+                case 'c':
+                    $formatted .= date('D M j H:i:s Y', $time);
+                    break;
+                case 'd':
+                    $formatted .= date('d', $time);
+                    break;
+                case 'D':
+                    $formatted .= date('m/d/y', $time);
+                    break;
+                case 'e':
+                    $formatted .= sprintf('%2d', (int) date('j', $time));
+                    break;
+                case 'F':
+                    $formatted .= date('Y-m-d', $time);
+                    break;
+                case 'g':
+                    $formatted .= substr(date('o', $time), -2);
+                    break;
+                case 'G':
+                    $formatted .= date('o', $time);
+                    break;
+                case 'H':
+                    $formatted .= date('H', $time);
+                    break;
+                case 'I':
+                    $formatted .= date('h', $time);
+                    break;
+                case 'j':
+                    $formatted .= sprintf('%03d', (int) date('z', $time) + 1);
+                    break;
+                case 'k':
+                    $formatted .= sprintf('%2d', (int) date('G', $time));
+                    break;
+                case 'l':
+                    $formatted .= sprintf('%2d', (int) date('g', $time));
+                    break;
+                case 'm':
+                    $formatted .= date('m', $time);
+                    break;
+                case 'M':
+                    $formatted .= date('i', $time);
+                    break;
+                case 'n':
+                    $formatted .= "\n";
+                    break;
+                case 'p':
+                    $formatted .= date('A', $time);
+                    break;
+                case 'P':
+                    $formatted .= date('a', $time);
+                    break;
+                case 'r':
+                    $formatted .= date('h:i:s A', $time);
+                    break;
+                case 'R':
+                    $formatted .= date('H:i', $time);
+                    break;
+                case 's':
+                    $formatted .= (string) $time;
+                    break;
+                case 'S':
+                    $formatted .= date('s', $time);
+                    break;
+                case 't':
+                    $formatted .= "\t";
+                    break;
+                case 'T':
+                    $formatted .= date('H:i:s', $time);
+                    break;
+                case 'u':
+                    $formatted .= date('N', $time);
+                    break;
+                case 'U':
+                    $formatted .= sprintf('%02d', intdiv((int) date('z', $time) + 7 - (int) date('w', $time), 7));
+                    break;
+                case 'V':
+                    $formatted .= date('W', $time);
+                    break;
+                case 'w':
+                    $formatted .= date('w', $time);
+                    break;
+                case 'W':
+                    $formatted .= sprintf('%02d', intdiv((int) date('z', $time) + 7 - ((int) date('N', $time) - 1), 7));
+                    break;
+                case 'x':
+                    $formatted .= date('m/d/y', $time);
+                    break;
+                case 'X':
+                    $formatted .= date('H:i:s', $time);
+                    break;
+                case 'y':
+                    $formatted .= date('y', $time);
+                    break;
+                case 'Y':
+                    $formatted .= date('Y', $time);
+                    break;
+                case 'z':
+                    $formatted .= date('O', $time);
+                    break;
+                case 'Z':
+                    $formatted .= date('T', $time);
+                    break;
+                default:
+                    $formatted .= '%'.$format[$i];
+            }
         }
 
-        $formatted = strftime($format, strtotime($this->toDateTimeString()));
-
-        return static::$utf8 ? utf8_encode($formatted) : $formatted;
+        return static::$utf8 && !preg_match('//u', $formatted)
+            ? mb_convert_encoding($formatted, 'UTF-8', 'ISO-8859-1')
+            : $formatted;
     }
 
     /**
@@ -2479,7 +2612,7 @@ trait Date
             return 'millennia';
         }
 
-        return "${unit}s";
+        return "{$unit}s";
     }
 
     protected function executeCallable($macro, ...$parameters)
@@ -2604,7 +2737,7 @@ trait Date
             if (str_starts_with($unit, 'Real')) {
                 $unit = static::singularUnit(substr($unit, 4));
 
-                return $this->{"${action}RealUnit"}($unit, ...$parameters);
+                return $this->{"{$action}RealUnit"}($unit, ...$parameters);
             }
 
             if (preg_match('/^(Month|Quarter|Year|Decade|Century|Centurie|Millennium|Millennia)s?(No|With|Without|WithNo)Overflow$/', $unit, $match)) {
@@ -2616,7 +2749,7 @@ trait Date
         }
 
         if (static::isModifiableUnit($unit)) {
-            return $this->{"${action}Unit"}($unit, $parameters[0] ?? 1, $overflow);
+            return $this->{"{$action}Unit"}($unit, $parameters[0] ?? 1, $overflow);
         }
 
         $sixFirstLetters = substr($unit, 0, 6);

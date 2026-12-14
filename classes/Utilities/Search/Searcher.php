@@ -60,16 +60,7 @@ class Searcher {
 	private static function escLike( $old ) {
 		global $wpdb;
 
-		// Remove notices in 4.0 and support backwards compatibility
-		if ( method_exists( $wpdb, 'esc_like' ) ) {
-			// 4.0
-			$old = $wpdb->esc_like( $old );
-		} else {
-			// phpcs:ignore WordPress.WP.DeprecatedFunctions.like_escapeFound -- BC-layer for WP 3.9 or less.
-			$old = like_escape( esc_sql( $old ) ); // Note: this double escaping is actually necessary, even though `escLike()` will be used in a `prepare()`.
-		}
-
-		return $old;
+		return $wpdb->esc_like( $old );
 	}
 
 	/**
@@ -135,7 +126,9 @@ class Searcher {
 //		$scope = 'all';
 //		$wp_tables = array_values($wpdb->tables('all'));
 
-		if ( ! global_terms_enabled() ) {
+		// global_terms_enabled() is deprecated since WP 6.1 and always returns false.
+		$globalTermsEnabled = version_compare( get_bloginfo( 'version' ), '6.1-alpha', '<' ) && global_terms_enabled();
+		if ( ! $globalTermsEnabled ) {
 			// Only include sitecategories when it's actually enabled.
 			$wp_tables = array_values(array_diff($wp_tables, [$wpdb->sitecategories]));
 		}

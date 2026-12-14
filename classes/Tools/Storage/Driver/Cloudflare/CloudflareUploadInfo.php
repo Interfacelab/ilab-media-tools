@@ -29,6 +29,7 @@ class CloudflareUploadInfo extends UploadInfo {
 	private $acl;
 	private $cacheControl;
 	private $expires;
+	private $mimeType = null;
 
 	/**
 	 * S3UploadInfo constructor.

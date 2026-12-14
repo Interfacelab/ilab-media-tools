@@ -44,9 +44,25 @@ class CreatedByDeserializeCheck implements \Serializable
     }
 
     /**
+     * @return array
+     */
+    public function __serialize(): array
+    {
+        return [];
+    }
+
+    /**
      * @param string $data
      */
     public function unserialize($data)
+    {
+        $this->data = 1;
+    }
+
+    /**
+     * @param array $data
+     */
+    public function __unserialize(array $data): void
     {
         $this->data = 1;
     }

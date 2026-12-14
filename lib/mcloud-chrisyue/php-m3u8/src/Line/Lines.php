@@ -23,6 +23,7 @@ class Lines implements \Iterator
         $this->stream = $stream;
     }
 
+    #[\ReturnTypeWillChange]
     public function current()
     {
         return $this->current;
@@ -33,11 +34,13 @@ class Lines implements \Iterator
         $this->stream->add((string) $line);
     }
 
+    #[\ReturnTypeWillChange]
     public function next()
     {
         $this->stream->next();
     }
 
+    #[\ReturnTypeWillChange]
     public function valid()
     {
         $this->current = null;
@@ -59,11 +62,13 @@ class Lines implements \Iterator
         return false;
     }
 
+    #[\ReturnTypeWillChange]
     public function rewind()
     {
         $this->stream->rewind();
     }
 
+    #[\ReturnTypeWillChange]
     public function key()
     {
         return $this->stream->key();

@@ -16,13 +16,27 @@ if(!defined('ABSPATH')) {
 }
 
 function ilab_file_get_contents($path) {
-	if (filter_var($path, FILTER_VALIDATE_URL) && !ini_get('allow_url_fopen')) {
-		$response = wp_remote_get($path, ['timeout' => 5, 'headers' => [ 'Referer' => get_home_url()]]);
+	if (filter_var($path, FILTER_VALIDATE_URL)) {
+		$response = wp_remote_get($path, ['timeout' => 5, 'headers' => [ 'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'Referer' => get_home_url()]]);
+			
+		$body = wp_remote_retrieve_body( $response );
+		
 		if (is_wp_error($response)) {
+			$code = wp_remote_retrieve_response_code( $response );
+			$headers = wp_remote_retrieve_headers( $response );
+
+			error_log(print_r([
+				'code'       => $code,
+				'x-cache'    => $headers['x-cache'] ?? '',
+				'x-amz-cf-id'=> $headers['x-amz-cf-id'] ?? '',
+				'server'     => $headers['server'] ?? '',
+				'snippet'    => substr( wp_strip_all_tags( $body ), 0, 300 ),
+			], true));
+			
 			return null;
 		}
 
-		return $response['body'];
+		return $body;
 	}
 
 	return file_get_contents($path);

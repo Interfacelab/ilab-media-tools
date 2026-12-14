@@ -615,7 +615,11 @@ class StorageToolSettings extends ToolSettings {
 	 * Resets the current storage interface
 	 */
 	public static function resetStorageInstance() {
-		static::instance()->resetProperty('driver');
+		$instance = static::instance();
+		$instance->resetProperty('driver');
+		$instance->_cdn = null;
+		$instance->_docCdn = null;
+		$instance->_signedCDN = null;
 		static::$storageInterface = null;
 	}
 

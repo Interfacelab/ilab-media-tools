@@ -159,7 +159,9 @@ class Source {
             throw new ClientException("Maximum 100 images allowed per call.");
         }
 
-        $this->urls = array_map ('utf8_encode',  $urls);
+        $this->urls = array_map(function ($url) {
+            return mb_convert_encoding($url, 'UTF-8', 'ISO-8859-1');
+        }, $urls);
         $data       = array(
             "plugin_version" => ShortPixel::LIBRARY_CODE . " " . ShortPixel::VERSION,
             "key" =>  ShortPixel::getKey(),

@@ -58,6 +58,7 @@ class SilencedErrorContext implements \JsonSerializable
         return $this->trace;
     }
 
+    #[\ReturnTypeWillChange]
     public function jsonSerialize()
     {
         return [

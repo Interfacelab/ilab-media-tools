@@ -515,16 +515,42 @@ class SystemCompatibilityTool extends Tool {
         /** @var StorageTool $storageTool */
         $storageTool = ToolsManager::instance()->tools['storage'];
 
+        $client = $storageTool->client();
         $errors = [];
+        $isPrivate = !empty($client) && method_exists($client, 'isPrivateBucket') && $client->isPrivateBucket();
 
 	    try {
 		    $result = null;
-		    $url = $storageTool->client()->url(StorageToolSettings::prefix() . '_troubleshooter/sample.txt');
 
-		    $result = ilab_file_get_contents($url);
+		    if (empty($client)) {
+			    $errors[] = 'Storage client is not configured.';
+		    } else if ($isPrivate && empty(StorageToolSettings::cdn())) {
+			    $errors[] = 'Private S3 buckets require a CDN Base URL.';
+		    } else {
+			    $url = method_exists($client, 'publicUrl')
+				    ? $client->publicUrl(StorageToolSettings::prefix() . '_troubleshooter/sample.txt')
+				    : $client->url(StorageToolSettings::prefix() . '_troubleshooter/sample.txt');
 
-		    if ($result != file_get_contents(ILAB_TOOLS_DIR.'/public/text/sample-upload.txt')) {
-			    $errors[] = "Upload <a href='$url'>sample file</a> is not publicly viewable.";
+				$count = 0;
+				$success = false;
+				while($count < 5) {
+				    $result = ilab_file_get_contents($url);
+				    Logger::info("Result:".$result, [], __METHOD__, __LINE__);
+
+					if ($result === file_get_contents(ILAB_TOOLS_DIR.'/public/text/sample-upload.txt')) {
+						$success = true;
+						break;
+					}
+
+					$count++;
+					sleep(1);
+				}
+
+			    if (!$success) {
+				    $errors[] = $isPrivate
+					    ? "Upload <a href='$url'>sample file</a> is not accessible via the CDN."
+					    : "Upload <a href='$url'>sample file</a> is not publicly viewable.";
+			    }
 		    }
 	    } catch (\Exception $ex) {
 		    $errors[] = $ex->getMessage();
@@ -532,9 +558,11 @@ class SystemCompatibilityTool extends Tool {
 
         $html = View::render_view('debug/trouble-shooter-step.php', [
             'success' => empty($errors),
-            'title' => 'Verify Uploaded File Is Publicly Accessible',
-            'success_message' => 'The uploaded file is publicly accessible.',
-            'error_message' => 'The uploaded file is not publicly accessible.  If you are using Imgix, this may not be matter if you are using S3 or Google Cloud Storage.  For Digital Ocean and others, this is a big deal.  For Backlaze S3, this is because your bucket is set to private and if that was intentional you can ignore this message.',
+            'title' => 'Verify Uploaded File Is Accessible',
+            'success_message' => $isPrivate ? 'The uploaded file is publicly accessible via the CDN.' : 'The uploaded file is publicly accessible.',
+            'error_message' => $isPrivate
+	            ? 'The uploaded file is not accessible via the configured CDN. Verify the CDN Base URL and that your CDN can access the private bucket.'
+	            : 'The uploaded file is not publicly accessible.  If you are using Imgix, this may not be matter if you are using S3 or Google Cloud Storage.  For Digital Ocean and others, this is a big deal.  For Backlaze S3, this is because your bucket is set to private and if that was intentional you can ignore this message.',
             'errors' => $errors
         ]);
 
@@ -550,7 +578,7 @@ class SystemCompatibilityTool extends Tool {
 			    'html' => $html,
 		    ];
 
-		    if (StorageToolSettings::driver() == 'backblaze-s3') {
+		    if (($isPrivate) || (StorageToolSettings::driver() == 'backblaze-s3')) {
 		    	$data['next'] = $this->stepInfo(self::STEP_TEST_DELETE);
 		    }
 	    }
@@ -701,13 +729,21 @@ class SystemCompatibilityTool extends Tool {
 
         try {
         	Logger::info("Imgix test- uploading sample image with privacy:".StorageToolSettings::privacy(), [], __METHOD__, __LINE__);
-            $storageTool->client()->upload('_troubleshooter/sample.jpg',ILAB_TOOLS_DIR.'/public/img/test-image.jpg', StorageToolSettings::privacy());
+            $client = $storageTool->client();
 
-            $url = $storageTool->client()->url('_troubleshooter/sample.jpg');
+            if (empty($client)) {
+	            throw new \Exception('Storage client is not configured.');
+            }
+
+            $client->upload('_troubleshooter/sample.jpg',ILAB_TOOLS_DIR.'/public/img/test-image.jpg', StorageToolSettings::privacy());
+
+            $url = method_exists($client, 'publicUrl')
+	            ? $client->publicUrl('_troubleshooter/sample.jpg')
+	            : $client->url('_troubleshooter/sample.jpg');
 	        $result = ilab_file_get_contents($url);
 
 	        if ($result != file_get_contents(ILAB_TOOLS_DIR.'/public/img/test-image.jpg')) {
-		        $errors[] = "Uploaded <a href='$url'>sample file</a> is not publicly viewable.";
+		        $errors[] = "Uploaded <a href='$url'>sample file</a> is not publicly accessible.";
 	        }
 
             $imgixURL = $imgixTool->urlForKey('_troubleshooter/sample.jpg');

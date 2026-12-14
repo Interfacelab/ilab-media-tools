@@ -41,6 +41,17 @@ return [
                 "display-order" => 10,
                 "type" => "text-field",
             ],
+            "mcloud-storage-s3-bucket-type" => [
+                "title" => "Bucket Type",
+                "description" => "Amazon S3 creates private buckets with public access blocked by default. Private buckets require a CDN Base URL and do not use ACLs for uploads. Choose Public only for legacy buckets that rely on public ACLs.",
+                "display-order" => 10.5,
+                "type" => "select",
+                "default" => "public",
+                "options" => [
+                    "private" => "Private (Amazon default, requires CDN)",
+                    "public" => "Public (legacy)",
+                ],
+            ],
             "mcloud-storage-s3-region" => [
                 "title" => "Region",
                 "description" => "The region that your bucket is in.  Set to 'auto' to have Media Cloud automatically determine what region your bucket is in.",
@@ -97,7 +108,7 @@ return [
         "options" => [
 	        "mcloud-storage-privacy" => [
 		        "title" => "Upload Privacy ACL",
-		        "description" => "This will set the privacy for each upload.  You should leave it as <code>public-read</code> unless you are using Imgix.  If using Scaleways, for private uploads you must use <strong>Private</strong>, for other providers <strong>Authenticated Read</strong> is preferred.",
+		        "description" => "This will set the privacy for each upload.  You should leave it as <code>public-read</code> unless you are using Imgix.  If using Scaleways, for private uploads you must use <strong>Private</strong>, for other providers <strong>Authenticated Read</strong> is preferred.  For Amazon S3 private buckets, ACLs are not set and this setting is ignored.",
 		        "type" => "select",
 		        "options" => [
 			        "public-read" => "Public",

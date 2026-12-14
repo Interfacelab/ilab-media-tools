@@ -30,6 +30,7 @@ use function MediaCloud\Plugin\Utilities\gen_uuid;
  * @property string key
  * @property string secret
  * @property string bucket
+ * @property string bucketType
  * @property bool useCredentialProvider
  * @property string region
  * @property string endpoint
@@ -60,6 +61,7 @@ class S3StorageSettings extends ToolSettings {
 		'key' => ['mcloud-storage-s3-access-key', ['ILAB_AWS_S3_ACCESS_KEY', 'ILAB_CLOUD_ACCESS_KEY'], null],
 		'secret' => ['mcloud-storage-s3-secret', ['ILAB_AWS_S3_ACCESS_SECRET', 'ILAB_CLOUD_ACCESS_SECRET'], null],
 		'bucket' => ['mcloud-storage-s3-bucket', ['ILAB_AWS_S3_BUCKET','ILAB_CLOUD_BUCKET'], null],
+		'bucketType' => ['mcloud-storage-s3-bucket-type', 'ILAB_AWS_S3_BUCKET_TYPE', 'public'],
 		'useCredentialProvider' => ['mcloud-storage-s3-use-credential-provider', ['ILAB_AWS_S3_USE_CREDENTIAL_PROVIDER', 'ILAB_CLOUD_USE_CREDENTIAL_PROVIDER'], false],
 		'useTransferAcceleration' => ['mcloud-storage-s3-use-transfer-acceleration', 'ILAB_AWS_S3_TRANSFER_ACCELERATION', false],
 		'usePresignedURLs' => ['mcloud-storage-use-presigned-urls', null, false],
@@ -108,6 +110,11 @@ class S3StorageSettings extends ToolSettings {
 	}
 
 	public function __get($name) {
+		if ($name === 'bucketType') {
+			$value = strtolower((string)parent::__get($name));
+			return ($value === 'private') ? 'private' : 'public';
+		}
+
 		if ($name === 'endpoint') {
 			if (StorageToolSettings::driver() === 's3') {
 				return null;

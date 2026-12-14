@@ -20,7 +20,6 @@ use MediaCloud\Plugin\Tools\ImageSizes\ImageSizePrivacy;
 use MediaCloud\Plugin\Tools\Optimizer\OptimizerConsts;
 use MediaCloud\Plugin\Tools\Optimizer\OptimizerTool;
 use MediaCloud\Plugin\Tools\Optimizer\OptimizerToolSettings;
-use MediaCloud\Plugin\Tools\Storage\Driver\S3\S3StorageSettings;
 use MediaCloud\Plugin\Tools\Storage\Tasks\CleanUploadsTask;
 use MediaCloud\Plugin\Tools\Storage\Tasks\DeleteUploadsTask;
 use MediaCloud\Plugin\Tools\Storage\Tasks\FixMetadataTask;
@@ -41,11 +40,9 @@ use MediaCloud\Plugin\Utilities\Prefixer;
 use MediaCloud\Plugin\Utilities\View;
 use MediaCloud\Vendor\GuzzleHttp\Client;
 use MediaCloud\Vendor\GuzzleHttp\Exception\RequestException;
-use MediaCloud\Vendor\Smalot\PdfParser\Parser;
 use function MediaCloud\Plugin\Utilities\arrayPath;
 use function MediaCloud\Plugin\Utilities\gen_uuid;
 use function MediaCloud\Plugin\Utilities\ilab_set_time_limit;
-use function MediaCloud\Plugin\Utilities\phpMemoryLimit;
 use function MediaCloud\Plugin\Utilities\typeFromMeta;
 if ( !defined( 'ABSPATH' ) ) {
     header( 'Location: /' );
@@ -273,6 +270,7 @@ class StorageTool extends Tool {
         TaskManager::registerTask( UnlinkTask::class );
         TaskManager::registerTask( FixMetadataTask::class );
         if ( $this->enabled() ) {
+            //            add_filter( 'wp_client_side_media_processing_enabled', '__return_false' );
             if ( is_admin() ) {
                 if ( current_user_can( 'manage_options' ) && empty( get_option( 'uploads_use_yearmonth_folders' ) ) && empty( StorageToolSettings::prefixFormat() ) ) {
                     $mediaUrl = ilab_admin_url( 'options-media.php' );
@@ -605,6 +603,9 @@ class StorageTool extends Tool {
     }
 
     private function testPrivacy( $type ) {
+        if ( $this->client && method_exists( $this->client, 'isPrivateBucket' ) && $this->client->isPrivateBucket() ) {
+            return true;
+        }
         if ( StorageToolSettings::privacy( $type ) !== 'public-read' && !$this->client->usesSignedURLs( $type ) ) {
             return false;
         }
@@ -984,8 +985,12 @@ class StorageTool extends Tool {
         }
         Prefixer::setType( $mime );
         if ( $this->client && $this->client->enabled() ) {
-            $ignoreExistingS3 = apply_filters( 'media-cloud/storage/ignore-existing-s3-data', $forcedIgnoreExistingS3, $id );
-            if ( $ignoreExistingS3 || !isset( $data['s3'] ) ) {
+            $ignoreExistingS3 = apply_filters( 'media-cloud/storage/ignore-existing-s3-data', $forcedIgnoreExistingS3, $id ) || !isset( $data['s3'] );
+            $isFinalizing = version_compare( wp_get_wp_version(), '7.1', '>=' ) && wp_is_serving_rest_request() && str_contains( $_SERVER['REQUEST_URI'], 'finalize' );
+            $mustUploadSizes = $ignoreExistingS3 || array_reduce( $data['sizes'] ?? [], function ( $result, $item ) {
+                return $result || !isset( $item['s3'] );
+            }, false ) && $isFinalizing;
+            if ( $ignoreExistingS3 || $mustUploadSizes ) {
                 Logger::info(
                     "\tProcessing main file {$data['file']}",
                     [],
@@ -993,7 +998,7 @@ class StorageTool extends Tool {
                     __LINE__
                 );
                 $doUpload = apply_filters( 'media-cloud/storage/upload-master', true );
-                if ( empty( $forcedIgnoreExistingS3 ) || !isset( $data['s3'] ) ) {
+                if ( $ignoreExistingS3 && (empty( $forcedIgnoreExistingS3 ) || !isset( $data['s3'] )) ) {
                     $data = $this->processFile(
                         $upload_path,
                         $data['file'],

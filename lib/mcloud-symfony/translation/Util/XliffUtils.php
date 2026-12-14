@@ -60,8 +60,23 @@ class XliffUtils
     {
         $xliffVersion = static::getVersionNumber($dom);
         $internalErrors = libxml_use_internal_errors(true);
-        if ($shouldEnable = self::shouldEnableEntityLoader()) {
-            $disableEntities = libxml_disable_entity_loader(false);
+        $shouldEnable = self::shouldEnableEntityLoader();
+        if ($shouldEnable) {
+            if (\PHP_VERSION_ID < 80000) {
+                $disableEntities = libxml_disable_entity_loader(false);
+            } else {
+                // libxml_disable_entity_loader() is deprecated on PHP 8.  Use a local-only
+                // external entity loader for the trusted Symfony schema files instead.
+                libxml_set_external_entity_loader(static function ($publicId, $systemId) {
+                    if (0 === stripos($systemId, 'file://') || 0 === stripos($systemId, 'phar://') || 0 === strpos($systemId, '\\\\')) {
+                        $stream = @fopen($systemId, 'r');
+
+                        return $stream ?: null;
+                    }
+
+                    return null;
+                });
+            }
         }
         try {
             $isValid = @$dom->schemaValidateSource(self::getSchema($xliffVersion));
@@ -70,7 +85,11 @@ class XliffUtils
             }
         } finally {
             if ($shouldEnable) {
-                libxml_disable_entity_loader($disableEntities);
+                if (\PHP_VERSION_ID < 80000) {
+                    libxml_disable_entity_loader($disableEntities);
+                } else {
+                    libxml_set_external_entity_loader(null);
+                }
             }
         }
 

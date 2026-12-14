@@ -44,15 +44,6 @@ class Signer
         }
     }
 
-    public function __destruct()
-    {
-        if (PHP_MAJOR_VERSION < 8) {
-            $this->pkHandle && openssl_pkey_free($this->pkHandle);
-        } else {
-            $this->pkHandle;
-        }
-    }
-
     /**
      * Create the values used to construct signed URLs and cookies.
      *

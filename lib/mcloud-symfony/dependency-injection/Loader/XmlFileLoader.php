@@ -655,9 +655,31 @@ EOF
         ;
 
         if ($this->shouldEnableEntityLoader()) {
-            $disableEntities = libxml_disable_entity_loader(false);
-            $valid = @$dom->schemaValidateSource($source);
-            libxml_disable_entity_loader($disableEntities);
+            if (\PHP_VERSION_ID < 80000) {
+                $disableEntities = libxml_disable_entity_loader(false);
+                try {
+                    $valid = @$dom->schemaValidateSource($source);
+                } finally {
+                    libxml_disable_entity_loader($disableEntities);
+                }
+            } else {
+                // libxml_disable_entity_loader() is deprecated on PHP 8.  Use a local-only
+                // external entity loader for the trusted Symfony schema files instead.
+                libxml_set_external_entity_loader(static function ($publicId, $systemId) {
+                    if (0 === stripos($systemId, 'file://') || 0 === stripos($systemId, 'phar://') || 0 === strpos($systemId, '\\\\')) {
+                        $stream = @fopen($systemId, 'r');
+
+                        return $stream ?: null;
+                    }
+
+                    return null;
+                });
+                try {
+                    $valid = @$dom->schemaValidateSource($source);
+                } finally {
+                    libxml_set_external_entity_loader(null);
+                }
+            }
         } else {
             $valid = @$dom->schemaValidateSource($source);
         }

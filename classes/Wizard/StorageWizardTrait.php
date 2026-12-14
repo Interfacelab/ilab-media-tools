@@ -30,8 +30,16 @@ trait StorageWizardTrait {
 		$builder->test('Validate Storage Settings', 'Running tests ...', [static::class, 'testStorageSettings']);
 		$builder->test('Database Installation', 'Running tests ...', [static::class, 'testDatabaseInstall']);
 		$builder->test('Upload Sample File', 'Running tests ...', [static::class, 'testUploadSampleFile']);
-		$builder->test('Verify Uploaded File Is Publicly Accessible', 'Running tests ...', [static::class, 'testStorageAcl']);
+		$builder->test('Verify Uploaded File Is Accessible', 'Running tests ...', [static::class, 'testStorageAcl']);
 		$builder->test('Delete Uploaded File', 'Running tests ...', [static::class, 'testDeleteFromStorage']);
+	}
+
+	protected static function testURLForClient($client, $key) {
+		if (method_exists($client, 'publicUrl')) {
+			return $client->publicUrl($key);
+		}
+
+		return $client->url($key);
 	}
 
 
@@ -156,14 +164,22 @@ trait StorageWizardTrait {
 
 		$client = new static();
 		$errors = [];
+		$isPrivate = method_exists($client, 'isPrivateBucket') && $client->isPrivateBucket();
+
 		try {
 			$result = null;
-			$url = $client->url('_troubleshooter/sample.txt');
 
-			$result = ilab_file_get_contents($url);
+			if ($isPrivate && empty(StorageToolSettings::cdn())) {
+				$errors[] = 'Private S3 buckets require a CDN Base URL.';
+			} else {
+				$url = static::testURLForClient($client, '_troubleshooter/sample.txt');
+				$result = ilab_file_get_contents($url);
 
-			if ($result != file_get_contents(ILAB_TOOLS_DIR.'/public/text/sample-upload.txt')) {
-				$errors[] = "Upload <a href='$url'>sample file</a> is not publicly viewable.";
+				if ($result != file_get_contents(ILAB_TOOLS_DIR.'/public/text/sample-upload.txt')) {
+					$errors[] = $isPrivate
+						? "Upload <a href='$url'>sample file</a> is not accessible via the configured CDN."
+						: "Upload <a href='$url'>sample file</a> is not publicly viewable.";
+				}
 			}
 		} catch (\Exception $ex) {
 			$errors[] = $ex->getMessage();
@@ -172,12 +188,14 @@ trait StorageWizardTrait {
 		if (empty($errors)) {
 			wp_send_json([
 				'status' => 'success',
-				'message' => 'The uploaded file is publicly accessible.',
+				'message' => $isPrivate ? 'The uploaded file is publicly accessible via the CDN.' : 'The uploaded file is publicly accessible.',
 			]);
 		} else {
 			wp_send_json([
 				'status' => 'warning',
-				'message' => 'The uploaded file is not publicly accessible.  If you are using Imgix, this may not be matter if you are using S3 or Google Cloud Storage.  For Digital Ocean and others, this is a big deal.',
+				'message' => $isPrivate
+					? 'The uploaded file is not accessible via the configured CDN. Verify the CDN Base URL and that your CDN can access the private bucket.'
+					: 'The uploaded file is not publicly accessible.  If you are using Imgix, this may not be matter if you are using S3 or Google Cloud Storage.  For Digital Ocean and others, this is a big deal.',
 				'errors' => $errors
 			]);
 		}

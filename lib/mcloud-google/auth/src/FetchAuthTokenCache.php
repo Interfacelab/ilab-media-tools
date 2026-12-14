@@ -54,7 +54,7 @@ class FetchAuthTokenCache implements
     public function __construct(
         FetchAuthTokenInterface $fetcher,
         ?array $cacheConfig = null,
-        CacheItemPoolInterface $cache
+        ?CacheItemPoolInterface $cache = null
     ) {
         $this->fetcher = $fetcher;
         $this->cache = $cache;

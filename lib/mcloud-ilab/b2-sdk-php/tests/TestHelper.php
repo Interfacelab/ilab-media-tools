@@ -18,7 +18,7 @@ trait TestHelper
         return new HttpClient(['handler' => $handler]);
     }
 
-    protected function buildResponseFromStub($statusCode, array $headers = [], $responseFile)
+    protected function buildResponseFromStub($statusCode, array $headers, $responseFile)
     {
         $response = file_get_contents(dirname(__FILE__).'/responses/'.$responseFile);
 

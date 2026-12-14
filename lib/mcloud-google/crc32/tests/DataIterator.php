@@ -33,28 +33,33 @@ class CRCIterator implements Iterator
 
     protected $count = 0;
 
+    #[\ReturnTypeWillChange]
     public function rewind()
     {
         reset($this->crcs);
         reset($this->algos);
     }
 
+    #[\ReturnTypeWillChange]
     public function valid()
     {
         return current($this->crcs) !== false &&
                current($this->algos) !== false;
     }
 
+    #[\ReturnTypeWillChange]
     public function key()
     {
         return $this->count;
     }
 
+    #[\ReturnTypeWillChange]
     public function current()
     {
         return [current($this->crcs), current($this->algos)];
     }
 
+    #[\ReturnTypeWillChange]
     public function next()
     {
         $this->count++;
@@ -139,6 +144,7 @@ class DataIterator implements Iterator
 
     protected $count = 0;
 
+    #[\ReturnTypeWillChange]
     public function rewind()
     {
         reset($this->crcs);
@@ -146,6 +152,7 @@ class DataIterator implements Iterator
         reset($this->data);
     }
 
+    #[\ReturnTypeWillChange]
     public function valid()
     {
         return current($this->crcs) !== false &&
@@ -153,16 +160,19 @@ class DataIterator implements Iterator
                current($this->data) !== false;
     }
 
+    #[\ReturnTypeWillChange]
     public function key()
     {
         return $this->count;
     }
 
+    #[\ReturnTypeWillChange]
     public function current()
     {
         return [current($this->crcs), current($this->algos), key($this->data), current($this->data)[key($this->algos)]];
     }
 
+    #[\ReturnTypeWillChange]
     public function next()
     {
         $this->count++;

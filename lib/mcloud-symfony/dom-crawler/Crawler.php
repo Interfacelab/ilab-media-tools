@@ -235,7 +235,7 @@ class Crawler implements \Countable, \IteratorAggregate
         }
 
         $internalErrors = libxml_use_internal_errors(true);
-        if (\LIBXML_VERSION < 20900) {
+        if (\LIBXML_VERSION < 20900 && \PHP_VERSION_ID < 80000) {
             $disableEntities = libxml_disable_entity_loader(true);
         }
 
@@ -247,7 +247,7 @@ class Crawler implements \Countable, \IteratorAggregate
         }
 
         libxml_use_internal_errors($internalErrors);
-        if (\LIBXML_VERSION < 20900) {
+        if (\LIBXML_VERSION < 20900 && \PHP_VERSION_ID < 80000) {
             libxml_disable_entity_loader($disableEntities);
         }
 
@@ -1159,7 +1159,7 @@ class Crawler implements \Countable, \IteratorAggregate
         $htmlContent = $this->convertToHtmlEntities($htmlContent, $charset);
 
         $internalErrors = libxml_use_internal_errors(true);
-        if (\LIBXML_VERSION < 20900) {
+        if (\LIBXML_VERSION < 20900 && \PHP_VERSION_ID < 80000) {
             $disableEntities = libxml_disable_entity_loader(true);
         }
 
@@ -1171,7 +1171,7 @@ class Crawler implements \Countable, \IteratorAggregate
         }
 
         libxml_use_internal_errors($internalErrors);
-        if (\LIBXML_VERSION < 20900) {
+        if (\LIBXML_VERSION < 20900 && \PHP_VERSION_ID < 80000) {
             libxml_disable_entity_loader($disableEntities);
         }
 

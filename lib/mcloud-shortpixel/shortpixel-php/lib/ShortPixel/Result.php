@@ -144,10 +144,10 @@ class Result {
 
                 if($originalPath) {
                     $item->OriginalFile = $originalPath;
-                    if(!mb_detect_encoding($originalPath, 'UTF-8', true)) { $item->OriginalFileUTF8 = utf8_encode($originalPath); }
+                    if(!mb_detect_encoding($originalPath, 'UTF-8', true)) { $item->OriginalFileUTF8 = mb_convert_encoding($originalPath, 'UTF-8', 'ISO-8859-1'); }
                 }
                 $item->SavedFile = $target;
-                if(!mb_detect_encoding($target, 'UTF-8', true)) { $item->SavedFileUTF8 = utf8_encode($target); }
+                if(!mb_detect_encoding($target, 'UTF-8', true)) { $item->SavedFileUTF8 = mb_convert_encoding($target, 'UTF-8', 'ISO-8859-1'); }
 
                 //TODO: that one is a hack until the API waiting bug is fixed. Afterwards, just throw an exception
                 if(    $item->Status->Code == 2
