@@ -488,6 +488,12 @@ class StorageTool extends Tool {
                 2
             );
             add_filter(
+                'wp_get_original_image_url',
+                [$this, 'getOriginalImageURL'],
+                1000,
+                2
+            );
+            add_filter(
                 'theme_mod_header_image',
                 [$this, 'getThemeOptionURL'],
                 1000,
@@ -1184,6 +1190,25 @@ class StorageTool extends Tool {
                         }
                     }
                 }
+                $originalKey = arrayPath( $data, 'original_image_s3/key', false );
+                if ( $originalKey && !in_array( $originalKey, $deletedFiles ) ) {
+                    $this->deleteFile( $originalKey );
+                    $deletedFiles[] = $originalKey;
+                    $originalFormats = arrayPath( $data, 'original_image_s3/formats', [] );
+                    foreach ( $originalFormats as $format ) {
+                        if ( in_array( $format, $deletedFiles ) ) {
+                            Logger::info(
+                                "File '{$format}' has already been deleted.",
+                                [],
+                                __METHOD__,
+                                __LINE__
+                            );
+                            continue;
+                        }
+                        $this->deleteFile( $format );
+                        $deletedFiles[] = $format;
+                    }
+                }
             }
         }
         return $id;
@@ -1593,6 +1618,19 @@ class StorageTool extends Tool {
         if ( !isset( $this->uploadedDocs[$fileKey] ) ) {
             $fileKey = '/' . $fileKey;
         }
+        if ( !isset( $this->uploadedDocs[$fileKey] ) ) {
+            // When a custom Upload Path (storage prefix) is configured, `_wp_attached_file` can be the
+            // prefixed storage key while handleUpload() recorded the file under its on-disk relative path,
+            // so neither the key nor its leading-slash variant match.  Fall back to the file name, which is
+            // unique within the keys queued for this request.
+            $base = wp_basename( $file );
+            foreach ( $this->uploadedDocs as $uploadedKey => $uploadedDoc ) {
+                if ( wp_basename( $uploadedKey ) === $base ) {
+                    $fileKey = $uploadedKey;
+                    break;
+                }
+            }
+        }
         if ( isset( $this->uploadedDocs[$fileKey] ) ) {
             //		    if (isset($this->uploadedDocs[$fileKey]['width'])) {
             //			    add_post_meta($post_id, '_wp_attachment_metadata', $this->uploadedDocs[$fileKey]);
@@ -1896,6 +1934,45 @@ class StorageTool extends Tool {
             $new_url = 'https://' . $new_url;
         }
         return ( $new_url ?: $url );
+    }
+
+    /**
+     * Filters the url for the full size, unscaled original image. (https://developer.wordpress.org/reference/hooks/wp_get_original_image_url/)
+     *
+     * WordPress derives the original image url by taking the dirname of the attachment url and appending the
+     * original file name.  When the attachment url is a signed cloud url, that signature is lost, and the configured
+     * storage prefix may not be reflected, so the generated url 403s on a private bucket.  This rebuilds the url from
+     * the stored original image metadata so that it is signed (or served through the CDN) exactly like the other sizes.
+     *
+     * @param string $originalImageUrl
+     * @param int $post_id
+     * @return string
+     * @throws StorageException
+     */
+    public function getOriginalImageURL( $originalImageUrl, $post_id ) {
+        if ( empty( $this->client ) ) {
+            return $originalImageUrl;
+        }
+        if ( empty( apply_filters( 'media-cloud/storage/override-url', true ) ) ) {
+            return $originalImageUrl;
+        }
+        $meta = wp_get_attachment_metadata( $post_id );
+        if ( empty( $meta ) || empty( arrayPath( $meta, 'original_image_s3/key' ) ) ) {
+            return $originalImageUrl;
+        }
+        $originalMeta = $meta;
+        $originalMeta['s3'] = $meta['original_image_s3'];
+        if ( !empty( $meta['original_image'] ) ) {
+            $originalMeta['file'] = $meta['original_image'];
+        }
+        $new_url = $this->getAttachmentURLFromMeta( $originalMeta, $post_id );
+        if ( empty( $new_url ) ) {
+            return $originalImageUrl;
+        }
+        if ( strpos( $new_url, 'http' ) !== 0 ) {
+            $new_url = 'https://' . $new_url;
+        }
+        return $new_url;
     }
 
     /**
