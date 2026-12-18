@@ -270,6 +270,13 @@ return [
 						"type" => "checkbox",
 						"default" => false,
 					],
+					"mcloud-storage-enable-wp-client-side-processing" => [
+						"title" => "Enabled WordPress Client Side Media Processing",
+						"description" => "In 7.1+ of WordPress, image sizes are cropped in the browser before upload.  Media Cloud can handle this in some cases, but there might certain configurations where this could be an issue.  You can enable this to test to see if it works for you.",
+						"display-order" => 51,
+						"type" => "checkbox",
+						"default" => false,
+					],
 				]
 			],
 			"ilab-media-cloud-deleting-files" => [

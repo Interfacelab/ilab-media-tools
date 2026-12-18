@@ -72,6 +72,7 @@ if (!defined('ABSPATH')) { header('Location: /'); die; }
  * @property bool $extractPDFPageSize
  * @property bool $forceWebP
  * @property bool $excludeSignedFromREST
+ * @property bool $enableWPClientSideMediaProcessing
  *
  */
 class StorageToolSettings extends ToolSettings {
@@ -120,6 +121,7 @@ class StorageToolSettings extends ToolSettings {
 		'extractPDFPageSize' => ["mcloud-storage-extract-pdf-page-size", null, false],
 		'forceWebP' => ["mcloud-storage-force-webp", null, false],
 		'excludeSignedFromREST' => ["mcloud-storage-exclude-presigned-urls-rest", null, true],
+		'enableWPClientSideMediaProcessing' => ["mcloud-storage-enable-wp-client-side-processing", null, false],
 	];
 
 

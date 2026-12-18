@@ -270,7 +270,9 @@ class StorageTool extends Tool {
         TaskManager::registerTask( UnlinkTask::class );
         TaskManager::registerTask( FixMetadataTask::class );
         if ( $this->enabled() ) {
-            //            add_filter( 'wp_client_side_media_processing_enabled', '__return_false' );
+            if ( empty( $this->settings->enableWPClientSideMediaProcessing ) ) {
+                add_filter( 'wp_client_side_media_processing_enabled', '__return_false' );
+            }
             if ( is_admin() ) {
                 if ( current_user_can( 'manage_options' ) && empty( get_option( 'uploads_use_yearmonth_folders' ) ) && empty( StorageToolSettings::prefixFormat() ) ) {
                     $mediaUrl = ilab_admin_url( 'options-media.php' );
