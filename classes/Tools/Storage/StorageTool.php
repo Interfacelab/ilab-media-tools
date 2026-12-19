@@ -2553,13 +2553,14 @@ TEMPLATE;
                         }
                         if ( !empty( $meta ) && isset( $meta['s3'] ) ) {
                             $privacy = arrayPath( $meta, 's3/privacy', null );
-                            $mimeType = ( isset( $meta['s3']['mime-type'] ) ? $meta['s3']['mime-type'] : '' );
+                            $mimeType = ( isset( $meta['s3']['mime-type'] ) && is_string( $meta['s3']['mime-type'] ) ? $meta['s3']['mime-type'] : '' );
+                            $url = ( isset( $meta['s3']['url'] ) && is_string( $meta['s3']['url'] ) ? $meta['s3']['url'] : '' );
                             $cloudIcon = $this->cloudIcon();
                             //ILAB_PUB_IMG_URL.'/ilab-cloud-icon.svg';
                             $lockIcon = $this->lockIcon();
                             //ILAB_PUB_IMG_URL.'/ilab-icon-lock.svg';
-                            $lockImg = ( !empty( $privacy ) && $privacy !== StorageConstants::ACL_PUBLIC_READ ? "<img class='mcloud-lock' src='{$lockIcon}' height='22'>" : '' );
-                            echo "<div class='media-list-cloud-icons'><a class='media-cloud-info-link' data-post-id='{$id}' data-container='list' data-mime-type='{$mimeType}' href='" . $meta['s3']['url'] . "' target=_blank><img src='{$cloudIcon}' width='24'>{$lockImg}</a>";
+                            $lockImg = ( !empty( $privacy ) && $privacy !== StorageConstants::ACL_PUBLIC_READ ? "<img class='mcloud-lock' src='" . esc_url( $lockIcon ) . "' height='22'>" : '' );
+                            echo "<div class='media-list-cloud-icons'><a class='media-cloud-info-link' data-post-id='" . esc_attr( $id ) . "' data-container='list' data-mime-type='" . esc_attr( $mimeType ) . "' href='" . esc_url( $url ) . "' target='_blank'><img src='" . esc_url( $cloudIcon ) . "' width='24'>{$lockImg}</a>";
                         }
                     }
                 },

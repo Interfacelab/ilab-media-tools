@@ -284,19 +284,27 @@ class CleanUploadsTask extends AttachmentTask {
 
 		$baseDir = pathinfo($file, PATHINFO_DIRNAME);
 
-		if (isset($meta['sizes'])) {
+		if (isset($meta['sizes']) && is_array($meta['sizes'])) {
 			foreach($meta['sizes'] as $size => $sizeData) {
-				if (empty($sizeData['file'])) {
+				if (!is_array($sizeData) || empty($sizeData['file']) || !is_string($sizeData['file'])) {
 					continue;
 				}
 
-				$filesToDelete[] = trailingslashit($baseDir).basename($sizeData['file']);
+				$sizeFile = basename(str_replace('\\', '/', $sizeData['file']));
+				if (empty($sizeFile) || ($sizeFile === '.') || ($sizeFile === '..')) {
+					continue;
+				}
+
+				$filesToDelete[] = trailingslashit($baseDir).$sizeFile;
 			}
 		}
 
 		$og = arrayPath($meta, 'original_image', null);
-		if (!empty($og)) {
-			$filesToDelete[] = trailingslashit($baseDir).$og;
+		if (!empty($og) && is_string($og)) {
+			$og = basename(str_replace('\\', '/', $og));
+			if (!empty($og) && ($og !== '.') && ($og !== '..')) {
+				$filesToDelete[] = trailingslashit($baseDir).$og;
+			}
 		}
 
 		foreach($filesToDelete as $file) {

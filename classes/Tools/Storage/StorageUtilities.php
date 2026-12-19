@@ -508,29 +508,29 @@ class StorageUtilities {
     public function actionUpdateMetadata() {
         check_ajax_referer( 'media_cloud_update_metadata', 'nonce' );
         Tracker::trackView( 'Fix Metadata', '/attachment/update-metadata' );
-        if ( !current_user_can( 'edit_posts' ) ) {
+        $postId = ( isset( $_REQUEST['post'] ) ? intval( $_REQUEST['post'] ) : 0 );
+        if ( empty( $postId ) || !postIdExists( $postId ) || get_post_type( $postId ) !== 'attachment' ) {
+            wp_send_json( [
+                'status' => 'error',
+                'error'  => __( 'Invalid attachment', 'ilab-media-tools' ),
+            ], 400 );
+        }
+        if ( !current_user_can( 'edit_post', $postId ) ) {
             wp_send_json( [
                 'status' => 'error',
                 'error'  => 'Invalid user',
-            ], 400 );
+            ], 403 );
         }
-        $postId = intval( $_REQUEST['post'] );
-        $ilabS3 = boolval( $_REQUEST['ilabS3'] );
-        if ( empty( $postId ) || !postIdExists( $postId ) ) {
-            wp_send_json( [
-                'status' => 'error',
-                'error'  => 'Invalid user',
-            ], 400 );
-        }
-        $metadataJSON = $_REQUEST['metadata'];
-        if ( empty( $metadataJSON ) ) {
+        $ilabS3 = !empty( $_REQUEST['ilabS3'] );
+        $metadataJSON = ( isset( $_REQUEST['metadata'] ) ? $_REQUEST['metadata'] : null );
+        if ( !is_string( $metadataJSON ) || trim( $metadataJSON ) === '' ) {
             wp_send_json( [
                 'status' => 'error',
                 'error'  => 'Invalid JSON',
             ], 400 );
         }
-        $metadata = json_decode( stripslashes( $metadataJSON ), true );
-        if ( $metadata === null ) {
+        $metadata = json_decode( wp_unslash( $metadataJSON ), true );
+        if ( !is_array( $metadata ) || json_last_error() !== JSON_ERROR_NONE ) {
             $last = json_last_error_msg();
             wp_send_json( [
                 'status' => 'error',
@@ -538,8 +538,10 @@ class StorageUtilities {
             ], 400 );
         }
         if ( $ilabS3 ) {
+            $metadata = $this->sanitizeS3Info( $metadata );
             update_post_meta( $postId, 'ilab_s3_info', $metadata );
         } else {
+            $metadata = $this->sanitizeAttachmentMetadata( $metadata );
             update_post_meta( $postId, '_wp_attachment_metadata', $metadata );
         }
         wp_send_json( [
@@ -550,18 +552,18 @@ class StorageUtilities {
     public function actionStartAudit() {
         check_ajax_referer( 'media_cloud_audit_metadata', 'nonce' );
         Tracker::trackView( 'Fix Metadata', '/attachment/audit' );
-        if ( !current_user_can( 'edit_posts' ) ) {
-            wp_send_json( [
-                'status' => 'error',
-                'error'  => 'Invalid user',
-            ], 400 );
-        }
-        $postId = intval( $_REQUEST['post'] );
-        if ( empty( $postId ) || !postIdExists( $postId ) ) {
+        $postId = ( isset( $_REQUEST['post'] ) ? intval( $_REQUEST['post'] ) : 0 );
+        if ( empty( $postId ) || !postIdExists( $postId ) || get_post_type( $postId ) !== 'attachment' ) {
             wp_send_json( [
                 'status' => 'error',
                 'error'  => 'Invalid post',
             ], 400 );
+        }
+        if ( !current_user_can( 'edit_post', $postId ) ) {
+            wp_send_json( [
+                'status' => 'error',
+                'error'  => 'Invalid user',
+            ], 403 );
         }
         $audit = $this->audit( $postId );
         $auditHtml = View::render_view( 'storage.audit-table', [
@@ -577,18 +579,18 @@ class StorageUtilities {
     public function actionFixMetadata() {
         check_ajax_referer( 'media_cloud_fix_metadata', 'nonce' );
         Tracker::trackView( 'Fix Metadata', '/attachment/fix-metadata' );
-        if ( !current_user_can( 'edit_posts' ) ) {
-            wp_send_json( [
-                'status' => 'error',
-                'error'  => 'Invalid user',
-            ], 400 );
-        }
-        $postId = intval( $_REQUEST['post'] );
-        if ( empty( $postId ) || !postIdExists( $postId ) ) {
+        $postId = ( isset( $_REQUEST['post'] ) ? intval( $_REQUEST['post'] ) : 0 );
+        if ( empty( $postId ) || !postIdExists( $postId ) || get_post_type( $postId ) !== 'attachment' ) {
             wp_send_json( [
                 'status' => 'error',
                 'error'  => 'Invalid post',
             ], 400 );
+        }
+        if ( !current_user_can( 'edit_post', $postId ) ) {
+            wp_send_json( [
+                'status' => 'error',
+                'error'  => 'Invalid user',
+            ], 403 );
         }
         $this->fixMetadata( $postId );
         wp_send_json( [
@@ -603,6 +605,262 @@ class StorageUtilities {
     }
 
     //endregion
+    private function sanitizeMetadataText( $value ) {
+        if ( !is_scalar( $value ) ) {
+            return '';
+        }
+        return sanitize_text_field( (string) $value );
+    }
+
+    private function sanitizeMetadataUrl( $value ) {
+        if ( !is_string( $value ) ) {
+            return '';
+        }
+        return esc_url_raw( $value );
+    }
+
+    private function sanitizeMetadataMimeType( $value ) {
+        if ( !is_scalar( $value ) ) {
+            return '';
+        }
+        return sanitize_mime_type( (string) $value );
+    }
+
+    private function sanitizeMetadataFileName( $value ) {
+        if ( !is_scalar( $value ) ) {
+            return '';
+        }
+        $value = basename( str_replace( '\\', '/', (string) $value ) );
+        if ( $value === '' || $value === '.' || $value === '..' ) {
+            return '';
+        }
+        return sanitize_file_name( $value );
+    }
+
+    private function sanitizeMetadataInt( $value ) {
+        if ( !is_scalar( $value ) ) {
+            return 0;
+        }
+        return max( 0, intval( $value ) );
+    }
+
+    private function sanitizeMetadataBool( $value ) {
+        if ( is_bool( $value ) ) {
+            return $value;
+        }
+        return in_array( $value, [
+            1,
+            '1',
+            'true',
+            'yes'
+        ], true );
+    }
+
+    private function sanitizeMetadataPrimitiveArray( $value, $depth = 0 ) {
+        if ( $depth > 5 ) {
+            return null;
+        }
+        if ( is_array( $value ) ) {
+            $sanitized = [];
+            foreach ( $value as $key => $item ) {
+                $sanitizedKey = ( is_int( $key ) ? $key : $this->sanitizeMetadataText( $key ) );
+                if ( $sanitizedKey === '' ) {
+                    continue;
+                }
+                $sanitizedItem = $this->sanitizeMetadataPrimitiveArray( $item, $depth + 1 );
+                if ( $sanitizedItem !== null ) {
+                    $sanitized[$sanitizedKey] = $sanitizedItem;
+                }
+            }
+            return $sanitized;
+        }
+        if ( is_string( $value ) ) {
+            return sanitize_text_field( $value );
+        }
+        if ( is_int( $value ) || is_float( $value ) || is_bool( $value ) ) {
+            return $value;
+        }
+        return null;
+    }
+
+    private function sanitizeMetadataFormats( $value ) {
+        if ( !is_array( $value ) ) {
+            return [];
+        }
+        $sanitized = [];
+        foreach ( $value as $format => $key ) {
+            $format = sanitize_key( (string) $format );
+            if ( $format === '' ) {
+                continue;
+            }
+            $sanitized[$format] = $this->sanitizeMetadataText( $key );
+        }
+        return $sanitized;
+    }
+
+    private function sanitizeS3Info( $info, $depth = 0 ) {
+        if ( !is_array( $info ) || $depth > 2 ) {
+            return [];
+        }
+        $sanitized = [];
+        foreach ( $info as $key => $value ) {
+            if ( !is_string( $key ) ) {
+                continue;
+            }
+            switch ( $key ) {
+                case 'url':
+                    $sanitized[$key] = $this->sanitizeMetadataUrl( $value );
+                    break;
+                case 'width':
+                case 'height':
+                case 'filesize':
+                    $sanitized[$key] = $this->sanitizeMetadataInt( $value );
+                    break;
+                case 'optimized':
+                    $sanitized[$key] = $this->sanitizeMetadataBool( $value );
+                    break;
+                case 'mime-type':
+                case 'type':
+                    $sanitized[$key] = $this->sanitizeMetadataMimeType( $value );
+                    break;
+                case 'options':
+                    $options = $this->sanitizeMetadataPrimitiveArray( $value );
+                    if ( $options !== null ) {
+                        $sanitized[$key] = $options;
+                    }
+                    break;
+                case 'formats':
+                    $sanitized[$key] = $this->sanitizeMetadataFormats( $value );
+                    break;
+                case 'sizes':
+                    $sanitized[$key] = $this->sanitizeMetadataSizes( $value );
+                    break;
+                case 's3':
+                case 'original_image_s3':
+                    $sanitized[$key] = $this->sanitizeS3Info( $value, $depth + 1 );
+                    break;
+                case 'original_image':
+                    $sanitized[$key] = $this->sanitizeMetadataFileName( $value );
+                    break;
+                case 'key':
+                case 'bucket':
+                case 'privacy':
+                case 'provider':
+                case 'v':
+                case 'file':
+                    $sanitized[$key] = $this->sanitizeMetadataText( $value );
+                    break;
+            }
+        }
+        return $sanitized;
+    }
+
+    private function sanitizeMetadataSizes( $sizes ) {
+        if ( !is_array( $sizes ) ) {
+            return [];
+        }
+        $sanitized = [];
+        foreach ( $sizes as $sizeName => $sizeData ) {
+            $sizeName = sanitize_text_field( (string) $sizeName );
+            if ( $sizeName === '' || !is_array( $sizeData ) ) {
+                continue;
+            }
+            $entry = [];
+            foreach ( $sizeData as $key => $value ) {
+                if ( !is_string( $key ) ) {
+                    continue;
+                }
+                switch ( $key ) {
+                    case 'file':
+                        $entry[$key] = $this->sanitizeMetadataFileName( $value );
+                        break;
+                    case 'width':
+                    case 'height':
+                    case 'filesize':
+                        $entry[$key] = $this->sanitizeMetadataInt( $value );
+                        break;
+                    case 'mime-type':
+                        $entry[$key] = $this->sanitizeMetadataMimeType( $value );
+                        break;
+                    case 's3':
+                        $entry[$key] = $this->sanitizeS3Info( $value, 1 );
+                        break;
+                    case 'crop':
+                    case 'uploaded':
+                        $entry[$key] = $this->sanitizeMetadataBool( $value );
+                        break;
+                    case 'orientation':
+                        $entry[$key] = $this->sanitizeMetadataText( $value );
+                        break;
+                }
+            }
+            $sanitized[$sizeName] = $entry;
+        }
+        return $sanitized;
+    }
+
+    private function sanitizeAttachmentMetadata( $metadata ) {
+        if ( !is_array( $metadata ) ) {
+            return [];
+        }
+        $sanitized = [];
+        foreach ( $metadata as $key => $value ) {
+            if ( !is_string( $key ) ) {
+                continue;
+            }
+            switch ( $key ) {
+                case 'width':
+                case 'height':
+                case 'filesize':
+                case 'created_timestamp':
+                    $sanitized[$key] = $this->sanitizeMetadataInt( $value );
+                    break;
+                case 'file':
+                case 'title':
+                case 'caption':
+                case 'copyright':
+                case 'credit':
+                case 'camera':
+                case 'orientation':
+                case 'thumbnail':
+                    $sanitized[$key] = $this->sanitizeMetadataText( $value );
+                    break;
+                case 'sizes':
+                    $sanitized[$key] = $this->sanitizeMetadataSizes( $value );
+                    break;
+                case 'image_meta':
+                case 'keywords':
+                case 'colors':
+                case 'aperture':
+                case 'shutter_speed':
+                case 'focal_length':
+                case 'iso':
+                    $value = $this->sanitizeMetadataPrimitiveArray( $value );
+                    if ( $value !== null ) {
+                        $sanitized[$key] = $value;
+                    }
+                    break;
+                case 's3':
+                case 'original_image_s3':
+                    $sanitized[$key] = $this->sanitizeS3Info( $value );
+                    break;
+                case 'original_image':
+                    $sanitized[$key] = $this->sanitizeMetadataFileName( $value );
+                    break;
+                case 'type':
+                    $sanitized[$key] = $this->sanitizeMetadataMimeType( $value );
+                    break;
+                case 'url':
+                    $sanitized[$key] = $this->sanitizeMetadataUrl( $value );
+                    break;
+                case 'formats':
+                    $sanitized[$key] = $this->sanitizeMetadataFormats( $value );
+                    break;
+            }
+        }
+        return $sanitized;
+    }
+
     //region Metabox
     public function renderMetadataMetabox( $post ) {
         $meta = get_post_meta( $post->ID, '_wp_attachment_metadata', true );

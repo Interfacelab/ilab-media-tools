@@ -4,7 +4,7 @@ Tags: offload media, amazon s3, cloudflare r2, cloud storage, cdn
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.7.8
+Stable tag: 4.7.9
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -167,10 +167,16 @@ WordPress 4.9 or later and PHP 7.4 or later. You also need an account with your 
 
 == Upgrade Notice ==
 
-= 4.7.8 =
-- Another fix for wordpress 7.1+ client side processing.  If you are having issues with thumbnails appearing, update!
+= 4.7.9 =
+- Fixed a bug with attachment metadata.
+- Fixed a bug with the clean uploads task.
 
 == Changelog ==
+
+= 4.7.9 - 12/20/2026 =
+
+- Fixed a bug with attachment metadata.
+- Fixed a bug with the clean uploads task.
 
 = 4.7.8 - 12/18/2026 =
 
